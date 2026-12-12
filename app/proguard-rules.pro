@@ -1,0 +1,2 @@
+-keep class com.ios27.liquidglass.launcher.** { *; }
+-dontwarn dev.chrisbanes.haze.**
