@@ -50,18 +50,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -105,14 +101,12 @@ import com.ios27.liquidglass.launcher.data.LauncherSettings
 import com.ios27.liquidglass.launcher.data.WeatherInfo
 import com.ios27.liquidglass.launcher.service.FloatingIslandService
 import com.ios27.liquidglass.launcher.service.NotificationStore
-import com.ios27.liquidglass.launcher.ui.components.ClockAndWeatherWidgetRow
-import com.ios27.liquidglass.launcher.ui.components.InteractiveQuickButtonsBar
-import com.ios27.liquidglass.launcher.ui.components.InteractiveTasksWidget
-import com.ios27.liquidglass.launcher.ui.components.ProDynamicIsland
-import com.ios27.liquidglass.launcher.ui.overlays.AppLibraryOverlay
+import com.ios27.liquidglass.launcher.ui.components.IosHomeWidgetsRow
+import com.ios27.liquidglass.launcher.ui.components.IosTopStatusBarWithIsland
 import com.ios27.liquidglass.launcher.ui.overlays.AppLockOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.CalculatorOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.ControlCenterOverlay
+import com.ios27.liquidglass.launcher.ui.overlays.IosAppLibraryPage
 import com.ios27.liquidglass.launcher.ui.overlays.LauncherSettingsOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.LockScreenOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.NotesOverlay
@@ -120,60 +114,43 @@ import com.ios27.liquidglass.launcher.ui.overlays.NotificationCenterOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.SiriEdgeGlowOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.SpotlightOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.TimerOverlay
-import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPanel
 import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPillButton
+import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassSurface
 import com.ios27.liquidglass.launcher.ui.theme.LiquidWallpaperBackground
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.delay
 
 class MainActivity : FragmentActivity() {
-
     private var isFlashlightOn = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val prefs = LauncherPrefs(this)
-        setContent {
-            LauncherRoot(activity = this, prefs = prefs)
-        }
+        setContent { LauncherRoot(activity = this, prefs = prefs) }
     }
 
     fun setFloatingIslandEnabled(enable: Boolean): Boolean {
         val serviceIntent = Intent(this, FloatingIslandService::class.java)
-        if (!enable) {
-            stopService(serviceIntent)
-            return false
-        }
+        if (!enable) { stopService(serviceIntent); return false }
         if (!Settings.canDrawOverlays(this)) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             Toast.makeText(this, "فعّل صلاحية الظهور فوق التطبيقات ثم أعد التفعيل", Toast.LENGTH_LONG).show()
             return false
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent)
-        } else {
-            startService(serviceIntent)
-        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(serviceIntent) else startService(serviceIntent)
         return true
     }
 
     fun toggleFlashlight(): Boolean {
         return try {
-            val camManager = getSystemService(Context.CAMERA_SERVICE) as CameraManager
-            val cameraId = camManager.cameraIdList.firstOrNull() ?: return false
+            val cm = getSystemService(Context.CAMERA_SERVICE) as CameraManager
+            val id = cm.cameraIdList.firstOrNull() ?: return false
             isFlashlightOn = !isFlashlightOn
-            camManager.setTorchMode(cameraId, isFlashlightOn)
+            cm.setTorchMode(id, isFlashlightOn)
             isFlashlightOn
-        } catch (_: Exception) {
-            Toast.makeText(this, "الكشاف غير متاح حالياً", Toast.LENGTH_SHORT).show()
-            false
-        }
+        } catch (_: Exception) { false }
     }
 
     fun dispatchMediaKey(keyCode: Int) {
@@ -210,10 +187,9 @@ class MainActivity : FragmentActivity() {
     }
 
     fun launchPackage(pkg: String) {
-        val intent = packageManager.getLaunchIntentForPackage(pkg)
-        if (intent != null) {
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(intent)
+        packageManager.getLaunchIntentForPackage(pkg)?.let {
+            it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(it)
         }
     }
 
@@ -223,14 +199,10 @@ class MainActivity : FragmentActivity() {
     }
 
     fun showBiometricPrompt(onSuccess: () -> Unit) {
-        val executor = ContextCompat.getMainExecutor(this)
-        val prompt = BiometricPrompt(this, executor, object : BiometricPrompt.AuthenticationCallback() {
+        val prompt = BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { onSuccess() }
         })
-        val info = BiometricPrompt.PromptInfo.Builder()
-            .setTitle("فتح التطبيق المحمي")
-            .setNegativeButtonText("استخدام الرمز")
-            .build()
+        val info = BiometricPrompt.PromptInfo.Builder().setTitle("فتح التطبيق").setNegativeButtonText("الرمز").build()
         runCatching { prompt.authenticate(info) }
     }
 }
@@ -240,18 +212,17 @@ class MainActivity : FragmentActivity() {
 private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
     var settings by remember { mutableStateOf(prefs.loadSettings()) }
     var apps by remember { mutableStateOf<List<InstalledApp>>(emptyList()) }
-    var tasks by remember { mutableStateOf(prefs.loadTasks()) }
     var weather by remember { mutableStateOf(WeatherInfo()) }
     var activeOverlay by remember { mutableStateOf(ActiveOverlay.NONE) }
     var lockedTargetApp by remember { mutableStateOf<InstalledApp?>(null) }
     var contextMenuApp by remember { mutableStateOf<InstalledApp?>(null) }
     var isJiggleMode by remember { mutableStateOf(false) }
 
-    var batteryPercent by remember { mutableIntStateOf(88) }
+    var batteryPercent by remember { mutableIntStateOf(92) }
     var isCharging by remember { mutableStateOf(false) }
     var torchOn by remember { mutableStateOf(false) }
     var vibrateOn by remember { mutableStateOf(false) }
-    var brightness by remember { mutableFloatStateOf(0.75f) }
+    var brightness by remember { mutableFloatStateOf(0.8f) }
     var volume by remember { mutableFloatStateOf(activity.getMusicVolumeFraction()) }
     var isPlayingMedia by remember { mutableStateOf(false) }
     var timerSecondsLeft by remember { mutableIntStateOf(0) }
@@ -261,12 +232,7 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
     val haptic = LocalHapticFeedback.current
 
     val jiggleTransition = rememberInfiniteTransition(label = "jiggle")
-    val jiggleAngle by jiggleTransition.animateFloat(
-        initialValue = -2.2f,
-        targetValue = 2.2f,
-        animationSpec = infiniteRepeatable(tween(130, easing = LinearEasing), RepeatMode.Reverse),
-        label = "jiggleDeg"
-    )
+    val jiggleAngle by jiggleTransition.animateFloat(-2.2f, 2.2f, infiniteRepeatable(tween(130, easing = LinearEasing), RepeatMode.Reverse), label = "deg")
 
     LaunchedEffect(Unit) {
         apps = AppRepository.loadInstalledApps(activity)
@@ -274,10 +240,7 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
     }
 
     LaunchedEffect(timerSecondsLeft) {
-        if (timerSecondsLeft > 0) {
-            delay(1000L)
-            timerSecondsLeft -= 1
-        }
+        if (timerSecondsLeft > 0) { delay(1000L); timerSecondsLeft -= 1 }
     }
 
     DisposableEffect(Unit) {
@@ -294,44 +257,47 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
         onDispose { runCatching { activity.unregisterReceiver(receiver) } }
     }
 
-    fun updateSettings(newSettings: LauncherSettings) {
-        settings = newSettings
-        prefs.saveSettings(newSettings)
-    }
+    fun updateSettings(s: LauncherSettings) { settings = s; prefs.saveSettings(s) }
 
     fun requestLaunch(app: InstalledApp) {
-        if (isJiggleMode) {
-            contextMenuApp = app
-            return
-        }
+        if (isJiggleMode) { contextMenuApp = app; return }
         if (settings.lockedPackages.contains(app.packageName)) lockedTargetApp = app
         else activity.launchPackage(app.packageName)
     }
 
     BackHandler(enabled = activeOverlay != ActiveOverlay.NONE || lockedTargetApp != null || isJiggleMode) {
-        isJiggleMode = false
-        lockedTargetApp = null
-        activeOverlay = ActiveOverlay.NONE
+        isJiggleMode = false; lockedTargetApp = null; activeOverlay = ActiveOverlay.NONE
     }
 
     val visibleApps = remember(apps, settings.hiddenPackages) {
         apps.filterNot { settings.hiddenPackages.contains(it.packageName) }
     }
-
     val dockApps = remember(visibleApps, settings.dockPackages) {
-        if (settings.dockPackages.isNotEmpty()) {
-            settings.dockPackages.mapNotNull { pkg -> visibleApps.find { it.packageName == pkg } }.take(4)
-        } else visibleApps.take(4)
+        if (settings.dockPackages.isNotEmpty()) settings.dockPackages.mapNotNull { pkg -> visibleApps.find { it.packageName == pkg } }.take(4)
+        else visibleApps.take(4)
     }
+
+    // Authentic iPhone horizontal pages: Page 0 = 2x2 Widgets + 12 apps (3 rows x 4), Next pages = 20 apps (5 rows x 4), Last page = App Library
+    val homePages = remember(visibleApps) {
+        val pages = mutableListOf<List<InstalledApp>>()
+        pages.add(visibleApps.take(12))
+        val remaining = visibleApps.drop(12)
+        if (remaining.isNotEmpty()) {
+            pages.addAll(remaining.chunked(20))
+        }
+        pages
+    }
+    val totalPages = homePages.size + 1 // +1 for App Library page
+    val pagerState = rememberPagerState(pageCount = { totalPages })
 
     val iconColorFilter = remember(settings.iconStyle) {
         when (settings.iconStyle) {
             IconStyle.ORIGINAL -> null
-            IconStyle.GLASS_TINT -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.25f) })
+            IconStyle.LIQUID_CLEAR -> ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.18f) })
             IconStyle.DARK_MODE -> ColorFilter.colorMatrix(ColorMatrix(floatArrayOf(
-                0.78f, 0f, 0f, 0f, -15f,
-                0f, 0.78f, 0f, 0f, -15f,
-                0f, 0f, 0.85f, 0f, -10f,
+                0.76f, 0f, 0f, 0f, -14f,
+                0f, 0.76f, 0f, 0f, -14f,
+                0f, 0f, 0.84f, 0f, -8f,
                 0f, 0f, 0f, 1f, 0f
             )))
         }
@@ -348,21 +314,16 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     var startX = 0f
                     var startY = 0f
                     detectVerticalDragGestures(
-                        onDragStart = { offset ->
-                            dragSum = 0f
-                            startX = offset.x
-                            startY = offset.y
-                        },
-                        onVerticalDrag = { _, dragAmount -> dragSum += dragAmount },
+                        onDragStart = { offset -> dragSum = 0f; startX = offset.x; startY = offset.y },
+                        onVerticalDrag = { _, dy -> dragSum += dy },
                         onDragEnd = {
                             if (activeOverlay == ActiveOverlay.NONE) {
-                                val width = size.width.toFloat().coerceAtLeast(1f)
+                                val w = size.width.toFloat().coerceAtLeast(1f)
                                 val topZone = startY < 260f
-                                if (dragSum > 100f) {
-                                    // Authentic iPhone pull-down zones: top-corner -> Control Center, opposite corner -> Notifications, middle -> Spotlight
+                                if (dragSum > 95f) {
                                     activeOverlay = when {
-                                        topZone && startX > width * 0.65f -> ActiveOverlay.CONTROL_CENTER
-                                        topZone && startX < width * 0.35f -> ActiveOverlay.NOTIFICATIONS
+                                        topZone && startX > w * 0.62f -> ActiveOverlay.CONTROL_CENTER
+                                        topZone && startX < w * 0.38f -> ActiveOverlay.NOTIFICATIONS
                                         else -> ActiveOverlay.SPOTLIGHT
                                     }
                                 } else if (dragSum < -110f) {
@@ -383,11 +344,11 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 14.dp, vertical = 8.dp)
+                    .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
-                // Top Bar: Pro Dynamic Island + Jiggle Done pill when editing
+                // 1. Authentic iPhone Status Bar + Pitch-Black Dynamic Island
                 Box(modifier = Modifier.fillMaxWidth()) {
-                    ProDynamicIsland(
+                    IosTopStatusBarWithIsland(
                         isArabic = settings.isArabic,
                         batteryPercent = batteryPercent,
                         isCharging = isCharging,
@@ -397,157 +358,121 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                         notificationCount = notifications.size,
                         isPlayingMedia = isPlayingMedia,
                         onMediaPrev = { activity.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PREVIOUS) },
-                        onMediaPlayPause = {
-                            isPlayingMedia = !isPlayingMedia
-                            activity.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
-                        },
+                        onMediaPlayPause = { isPlayingMedia = !isPlayingMedia; activity.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) },
                         onMediaNext = { activity.dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_NEXT) },
                         onOpenNotifications = { activeOverlay = ActiveOverlay.NOTIFICATIONS },
                         onOpenSiri = { activeOverlay = ActiveOverlay.SIRI_GLOW },
-                        onOpenLockScreen = { activeOverlay = ActiveOverlay.LOCK_SCREEN }
+                        onOpenLockScreen = { activeOverlay = ActiveOverlay.LOCK_SCREEN },
+                        onOpenControlCenter = { activeOverlay = ActiveOverlay.CONTROL_CENTER }
                     )
-
                     if (isJiggleMode) {
-                        LiquidGlassPillButton(
-                            text = if (settings.isArabic) "تم" else "Done",
-                            icon = Icons.Rounded.Check,
-                            active = true,
-                            hazeState = hazeState,
-                            settings = settings,
-                            modifier = Modifier.align(Alignment.CenterEnd),
-                            onClick = { isJiggleMode = false }
-                        )
+                        LiquidGlassPillButton(if (settings.isArabic) "تم" else "Done", Icons.Rounded.Check, true, hazeState, settings, Color(0xFF007AFF), Modifier.align(Alignment.CenterEnd)) {
+                            isJiggleMode = false
+                        }
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(14.dp))
 
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(settings.gridColumns),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 10.dp),
+                // 2. Authentic iPhone Horizontal Paged Home Screen + App Library as Final Page
+                HorizontalPager(
+                    state = pagerState,
                     modifier = Modifier.weight(1f)
-                ) {
-                    item(span = { GridItemSpan(settings.gridColumns) }) {
-                        ClockAndWeatherWidgetRow(
+                ) { pageIndex ->
+                    if (pageIndex == totalPages - 1) {
+                        IosAppLibraryPage(
+                            apps = visibleApps,
                             hazeState = hazeState,
                             settings = settings,
-                            weather = weather,
-                            batteryPercent = batteryPercent,
-                            onOpenControlCenter = { activeOverlay = ActiveOverlay.CONTROL_CENTER }
+                            onLaunchApp = { requestLaunch(it) },
+                            onOpenSpotlight = { activeOverlay = ActiveOverlay.SPOTLIGHT }
                         )
-                    }
-
-                    item(span = { GridItemSpan(settings.gridColumns) }) {
-                        InteractiveQuickButtonsBar(
-                            hazeState = hazeState,
-                            settings = settings,
-                            isFlashlightOn = torchOn,
-                            onToggleFlashlight = { torchOn = activity.toggleFlashlight() },
-                            onOpenCalculator = { activeOverlay = ActiveOverlay.CALCULATOR },
-                            onOpenNotes = { activeOverlay = ActiveOverlay.NOTES },
-                            onOpenTimer = { activeOverlay = ActiveOverlay.TIMER },
-                            onOpenSiri = { activeOverlay = ActiveOverlay.SIRI_GLOW },
-                            onOpenLockScreen = { activeOverlay = ActiveOverlay.LOCK_SCREEN }
-                        )
-                    }
-
-                    item(span = { GridItemSpan(settings.gridColumns) }) {
-                        InteractiveTasksWidget(
-                            tasks = tasks,
-                            hazeState = hazeState,
-                            settings = settings,
-                            onToggleTask = { id ->
-                                tasks = tasks.map { if (it.id == id) it.copy(completed = !it.completed) else it }
-                                prefs.saveTasks(tasks)
-                            }
-                        )
-                    }
-
-                    items(visibleApps, key = { it.packageName }) { app ->
-                        val isLocked = settings.lockedPackages.contains(app.packageName)
-                        val iconShape = RoundedCornerShape(24) // Authentic iOS squircle curve
+                    } else {
+                        val pageApps = homePages[pageIndex]
                         Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .rotate(if (isJiggleMode) jiggleAngle else 0f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .combinedClickable(
-                                    onClick = { requestLaunch(app) },
-                                    onLongClick = {
-                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        isJiggleMode = true
-                                        contextMenuApp = app
-                                    }
-                                )
-                                .padding(vertical = 4.dp, horizontal = 2.dp)
+                            modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(18.dp)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(iconShape)
-                                    .background(
-                                        when (settings.iconStyle) {
-                                            IconStyle.GLASS_TINT -> Color(0xFF38BDF8).copy(alpha = 0.25f)
-                                            IconStyle.DARK_MODE -> Color(0xFF111827)
-                                            IconStyle.ORIGINAL -> Color.Transparent
-                                        }
-                                    )
-                                    .border(0.8.dp, Color.White.copy(alpha = 0.35f), iconShape)
-                            ) {
-                                if (app.icon != null) {
-                                    Image(
-                                        bitmap = app.icon,
-                                        contentDescription = app.label,
-                                        colorFilter = iconColorFilter,
-                                        modifier = Modifier.fillMaxSize().clip(iconShape)
-                                    )
-                                }
-                                if (isLocked) {
-                                    Icon(
-                                        Icons.Rounded.Lock, null, tint = Color(0xFF38BDF8),
-                                        modifier = Modifier.align(Alignment.TopEnd).size(16.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.72f)).padding(2.dp)
-                                    )
-                                }
+                            if (pageIndex == 0) {
+                                IosHomeWidgetsRow(
+                                    hazeState = hazeState,
+                                    settings = settings,
+                                    weather = weather,
+                                    onOpenControlCenter = { activeOverlay = ActiveOverlay.CONTROL_CENTER }
+                                )
                             }
-                            if (settings.showAppLabels) {
-                                Spacer(Modifier.height(4.dp))
-                                Text(app.label, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+
+                            val rows = pageApps.chunked(4)
+                            rows.forEach { rowApps ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    rowApps.forEach { app ->
+                                        IosAppIconTile(
+                                            app = app,
+                                            isLocked = settings.lockedPackages.contains(app.packageName),
+                                            isJiggleMode = isJiggleMode,
+                                            jiggleAngle = jiggleAngle,
+                                            settings = settings,
+                                            colorFilter = iconColorFilter,
+                                            modifier = Modifier.weight(1f),
+                                            onClick = { requestLaunch(app) },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                isJiggleMode = true
+                                                contextMenuApp = app
+                                            }
+                                        )
+                                    }
+                                    repeat(4 - rowApps.size) {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                // Authentic iPhone Search / Library / Settings Pill
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                // 3. Authentic iPhone Floating Search Pill / Page Dots right above Dock
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    LiquidGlassPillButton(if (settings.isArabic) "بحث" else "Search", Icons.Rounded.Search, false, hazeState, settings) { activeOverlay = ActiveOverlay.SPOTLIGHT }
-                    Spacer(Modifier.size(8.dp))
-                    LiquidGlassPillButton(if (settings.isArabic) "المكتبة" else "Library", Icons.Rounded.Apps, false, hazeState, settings) { activeOverlay = ActiveOverlay.APP_LIBRARY }
-                    Spacer(Modifier.size(8.dp))
-                    LiquidGlassPillButton(if (settings.isArabic) "الإعدادات" else "Settings", Icons.Rounded.Settings, false, hazeState, settings) { activeOverlay = ActiveOverlay.SETTINGS }
+                    LiquidGlassSurface(
+                        hazeState = hazeState,
+                        settings = settings,
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                        modifier = Modifier.clickable { activeOverlay = ActiveOverlay.SPOTLIGHT }
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Icon(Icons.Rounded.Search, null, tint = Color.White.copy(alpha = 0.9f), modifier = Modifier.size(13.dp))
+                            Text(if (settings.isArabic) "بحث" else "Search", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
 
-                // Floating Liquid Glass Dock
-                LiquidGlassPanel(
+                // 4. Authentic iPhone Floating Liquid Glass Dock
+                LiquidGlassSurface(
                     hazeState = hazeState,
                     settings = settings,
-                    shape = RoundedCornerShape(28.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(32.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         dockApps.forEach { app ->
                             val dockShape = RoundedCornerShape(24)
                             Box(
                                 modifier = Modifier
-                                    .size(54.dp)
+                                    .size(58.dp)
                                     .clip(dockShape)
-                                    .border(0.8.dp, Color.White.copy(alpha = 0.35f), dockShape)
+                                    .border(0.8.dp, Color.White.copy(alpha = 0.38f), dockShape)
                                     .combinedClickable(onClick = { requestLaunch(app) }, onLongClick = { contextMenuApp = app })
                             ) {
                                 if (app.icon != null) {
@@ -558,15 +483,15 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     }
                 }
 
-                // Authentic iPhone Bottom Home Indicator Bar
+                // 5. Authentic iPhone Home Indicator Bar (tap to open Settings / Control Center)
                 Spacer(Modifier.height(8.dp))
                 Box(
                     modifier = Modifier
                         .align(Alignment.CenterHorizontally)
-                        .width(124.dp)
-                        .height(4.dp)
+                        .width(134.dp)
+                        .height(5.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.72f))
+                        .background(Color.White.copy(alpha = 0.80f))
                         .clickable { activeOverlay = ActiveOverlay.CONTROL_CENTER }
                 )
             }
@@ -574,12 +499,7 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
             // Overlays
             AnimatedVisibility(visible = activeOverlay == ActiveOverlay.LOCK_SCREEN, enter = fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
                 LockScreenOverlay(
-                    hazeState = hazeState,
-                    settings = settings,
-                    weather = weather,
-                    batteryPercent = batteryPercent,
-                    notifications = notifications,
-                    isFlashlightOn = torchOn,
+                    hazeState, settings, weather, batteryPercent, notifications, torchOn,
                     onToggleFlashlight = { torchOn = activity.toggleFlashlight() },
                     onOpenCamera = { activeOverlay = ActiveOverlay.NONE; activity.openSafeIntent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA) },
                     onUnlock = { activeOverlay = ActiveOverlay.NONE }
@@ -588,13 +508,7 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
 
             AnimatedVisibility(visible = activeOverlay == ActiveOverlay.CONTROL_CENTER, enter = slideInVertically { -it / 2 } + fadeIn(), exit = slideOutVertically { -it / 2 } + fadeOut()) {
                 ControlCenterOverlay(
-                    hazeState = hazeState,
-                    settings = settings,
-                    isFlashlightOn = torchOn,
-                    isSilentOrVibrate = vibrateOn,
-                    brightness = brightness,
-                    volume = volume,
-                    isPlayingMedia = isPlayingMedia,
+                    hazeState, settings, torchOn, vibrateOn, brightness, volume, isPlayingMedia,
                     onClose = { activeOverlay = ActiveOverlay.NONE },
                     onOpenInternetPanel = {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) activity.openSafeIntent(Settings.Panel.ACTION_INTERNET_CONNECTIVITY)
@@ -614,6 +528,8 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     onOpenCalculator = { activeOverlay = ActiveOverlay.CALCULATOR },
                     onOpenNotes = { activeOverlay = ActiveOverlay.NOTES },
                     onOpenTimer = { activeOverlay = ActiveOverlay.TIMER },
+                    onOpenSiri = { activeOverlay = ActiveOverlay.SIRI_GLOW },
+                    onOpenLockScreen = { activeOverlay = ActiveOverlay.LOCK_SCREEN },
                     onOpenSettings = { activeOverlay = ActiveOverlay.SETTINGS },
                     onUpdateSettings = { updateSettings(it) }
                 )
@@ -624,15 +540,9 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(q)}")))
                 }) { activeOverlay = ActiveOverlay.NONE }
             }
-
-            if (activeOverlay == ActiveOverlay.APP_LIBRARY) {
-                AppLibraryOverlay(visibleApps, hazeState, settings, { requestLaunch(it) }) { activeOverlay = ActiveOverlay.NONE }
-            }
-
             if (activeOverlay == ActiveOverlay.NOTIFICATIONS) {
                 NotificationCenterOverlay(notifications, hazeState, settings, { NotificationStore.dismiss(it) }, { NotificationStore.clearAll() }, { activity.openSafeIntent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) }) { activeOverlay = ActiveOverlay.NONE }
             }
-
             if (activeOverlay == ActiveOverlay.SIRI_GLOW) {
                 SiriEdgeGlowOverlay(hazeState, settings, { cmd ->
                     when (cmd) {
@@ -645,20 +555,13 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     }
                 }) { activeOverlay = ActiveOverlay.NONE }
             }
-
             if (activeOverlay == ActiveOverlay.CALCULATOR) CalculatorOverlay(hazeState, settings) { activeOverlay = ActiveOverlay.NONE }
             if (activeOverlay == ActiveOverlay.NOTES) NotesOverlay(prefs.loadNotes(), hazeState, settings, { prefs.saveNotes(it) }) { activeOverlay = ActiveOverlay.NONE }
             if (activeOverlay == ActiveOverlay.TIMER) TimerOverlay(timerSecondsLeft, hazeState, settings, { timerSecondsLeft = it }, { timerSecondsLeft = 0 }) { activeOverlay = ActiveOverlay.NONE }
-
             if (activeOverlay == ActiveOverlay.SETTINGS) {
                 LauncherSettingsOverlay(
-                    hazeState = hazeState,
-                    settings = settings,
-                    onUpdateSettings = { updateSettings(it) },
-                    onToggleFloatingIsland = { wantOn ->
-                        val active = activity.setFloatingIslandEnabled(wantOn)
-                        updateSettings(settings.copy(floatingIslandEverywhere = active))
-                    },
+                    hazeState, settings, { updateSettings(it) },
+                    onToggleFloatingIsland = { want -> updateSettings(settings.copy(floatingIslandEverywhere = activity.setFloatingIslandEnabled(want))) },
                     onSetDefaultHome = { activity.openSafeIntent(Settings.ACTION_HOME_SETTINGS) },
                     onOpenNotificationAccess = { activity.openSafeIntent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS) },
                     onOpenSystemSettings = { activity.openSafeIntent(Settings.ACTION_SETTINGS) },
@@ -669,22 +572,9 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
             val targetLock = lockedTargetApp
             if (targetLock != null) {
                 AppLockOverlay(
-                    appName = targetLock.label,
-                    expectedPin = settings.appLockPin,
-                    hazeState = hazeState,
-                    settings = settings,
-                    onBiometricPrompt = {
-                        activity.showBiometricPrompt {
-                            val pkg = targetLock.packageName
-                            lockedTargetApp = null
-                            activity.launchPackage(pkg)
-                        }
-                    },
-                    onUnlocked = {
-                        val pkg = targetLock.packageName
-                        lockedTargetApp = null
-                        activity.launchPackage(pkg)
-                    },
+                    targetLock.label, settings.appLockPin, hazeState, settings,
+                    onBiometricPrompt = { activity.showBiometricPrompt { val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) } },
+                    onUnlocked = { val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) },
                     onCancel = { lockedTargetApp = null }
                 )
             }
@@ -699,14 +589,12 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {
-                                val updatedDock = if (isPinned) settings.dockPackages - menuApp.packageName else (settings.dockPackages + menuApp.packageName).takeLast(4)
-                                updateSettings(settings.copy(dockPackages = updatedDock))
-                                contextMenuApp = null
+                                val updated = if (isPinned) settings.dockPackages - menuApp.packageName else (settings.dockPackages + menuApp.packageName).takeLast(4)
+                                updateSettings(settings.copy(dockPackages = updated)); contextMenuApp = null
                             }) { Text(if (isPinned) "إزالة من الشريط السفلي (Dock)" else "تثبيت في الشريط السفلي (Dock)") }
                             TextButton(onClick = {
-                                val updatedLocks = if (isLocked) settings.lockedPackages - menuApp.packageName else settings.lockedPackages + menuApp.packageName
-                                updateSettings(settings.copy(lockedPackages = updatedLocks))
-                                contextMenuApp = null
+                                val updated = if (isLocked) settings.lockedPackages - menuApp.packageName else settings.lockedPackages + menuApp.packageName
+                                updateSettings(settings.copy(lockedPackages = updated)); contextMenuApp = null
                             }) { Text(if (isLocked) "إلغاء قفل التطبيق" else "قفل التطبيق بالبصمة والرمز") }
                             TextButton(onClick = {
                                 activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", menuApp.packageName, null)))
@@ -717,6 +605,66 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     confirmButton = { TextButton(onClick = { contextMenuApp = null }) { Text(if (settings.isArabic) "إغلاق" else "Close") } }
                 )
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun IosAppIconTile(
+    app: InstalledApp,
+    isLocked: Boolean,
+    isJiggleMode: Boolean,
+    jiggleAngle: Float,
+    settings: LauncherSettings,
+    colorFilter: ColorFilter?,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val iconShape = RoundedCornerShape(24)
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+            .rotate(if (isJiggleMode) jiggleAngle else 0f)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(horizontal = 2.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(60.dp)
+                .clip(iconShape)
+                .background(
+                    when (settings.iconStyle) {
+                        IconStyle.LIQUID_CLEAR -> Color.White.copy(alpha = 0.24f)
+                        IconStyle.DARK_MODE -> Color(0xFF1C1C1E)
+                        IconStyle.ORIGINAL -> Color.Transparent
+                    }
+                )
+                .border(
+                    width = if (settings.iconStyle == IconStyle.LIQUID_CLEAR) 1.2.dp else 0.6.dp,
+                    color = Color.White.copy(alpha = if (settings.iconStyle == IconStyle.LIQUID_CLEAR) 0.65f else 0.25f),
+                    shape = iconShape
+                )
+        ) {
+            if (app.icon != null) {
+                Image(bitmap = app.icon, contentDescription = app.label, colorFilter = colorFilter, modifier = Modifier.fillMaxSize().clip(iconShape))
+            }
+            if (isLocked) {
+                Icon(Icons.Rounded.Lock, null, tint = Color.White, modifier = Modifier.align(Alignment.TopEnd).size(16.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.72f)).padding(2.dp))
+            }
+        }
+        if (settings.showAppLabels) {
+            Spacer(Modifier.height(5.dp))
+            Text(
+                text = app.label,
+                color = Color.White,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

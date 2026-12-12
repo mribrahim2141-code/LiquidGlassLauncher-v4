@@ -2,32 +2,34 @@ package com.ios27.liquidglass.launcher.ui.overlays
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AirplanemodeActive
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Brightness6
 import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.CameraAlt
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoNotDisturbOn
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.FlashlightOn
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -41,27 +43,22 @@ import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ios27.liquidglass.launcher.data.FocusMode
-import com.ios27.liquidglass.launcher.data.GlassStyle
-import com.ios27.liquidglass.launcher.data.IconStyle
 import com.ios27.liquidglass.launcher.data.LauncherSettings
-import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassActionButton
-import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPanel
-import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPillButton
-import com.ios27.liquidglass.launcher.ui.theme.LiquidWallpapers
+import com.ios27.liquidglass.launcher.ui.theme.LiquidCircleButton
+import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 
 @Composable
@@ -89,165 +86,257 @@ fun ControlCenterOverlay(
     onOpenCalculator: () -> Unit,
     onOpenNotes: () -> Unit,
     onOpenTimer: () -> Unit,
+    onOpenSiri: () -> Unit,
+    onOpenLockScreen: () -> Unit,
     onOpenSettings: () -> Unit,
     onUpdateSettings: (LauncherSettings) -> Unit
 ) {
-    val pagerState = rememberPagerState(pageCount = { 2 })
-
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
+            .background(Color.Black.copy(alpha = 0.42f))
+            .clickable { onClose() }
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .clickable(enabled = false) {},
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Spacer(Modifier.height(10.dp))
+
+            // Row 1: Authentic iPhone 2x2 Connectivity Pod + 2x2 Now Playing Card
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Text(
-                    text = if (settings.isArabic) "مركز التحكم iOS 27" else "iOS 27 Control Center",
-                    color = Color.White,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                LiquidGlassSurface(
+                    hazeState = hazeState,
+                    settings = settings,
+                    shape = RoundedCornerShape(32.dp),
+                    contentPadding = PaddingValues(14.dp),
+                    modifier = Modifier.weight(1f).height(162.dp)
                 ) {
-                    repeat(2) { idx ->
-                        Box(
-                            modifier = Modifier
-                                .size(if (pagerState.currentPage == idx) 10.dp else 7.dp)
-                                .clip(CircleShape)
-                                .background(if (pagerState.currentPage == idx) Color.White else Color.White.copy(alpha = 0.35f))
-                        )
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            LiquidCircleButton(Icons.Rounded.AirplanemodeActive, false, Color(0xFFFF9F0A), hazeState, settings, 58, onOpenAirplane)
+                            LiquidCircleButton(Icons.Rounded.SignalCellularAlt, true, Color(0xFF34C759), hazeState, settings, 58, onOpenMobileData)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            LiquidCircleButton(Icons.Rounded.Wifi, true, Color(0xFF007AFF), hazeState, settings, 58, onOpenInternetPanel)
+                            LiquidCircleButton(Icons.Rounded.Bluetooth, true, Color(0xFF007AFF), hazeState, settings, 58, onOpenBluetooth)
+                        }
                     }
-                    IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null, tint = Color.White) }
+                }
+
+                LiquidGlassSurface(
+                    hazeState = hazeState,
+                    settings = settings,
+                    shape = RoundedCornerShape(32.dp),
+                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier.weight(1f).height(162.dp)
+                ) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text(if (settings.isArabic) "الوسائط" else "Not Playing", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(if (settings.isArabic) "iPhone Audio" else "iPhone Audio", color = Color.White.copy(alpha = 0.65f), fontSize = 12.sp)
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(onClick = onMediaPrev, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White) }
+                            IconButton(onClick = onMediaPlayPause, modifier = Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f))) {
+                                Icon(if (isPlayingMedia) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White)
+                            }
+                            IconButton(onClick = onMediaNext, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.SkipNext, null, tint = Color.White) }
+                        }
+                    }
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-
-            HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { page ->
-                if (page == 0) {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+            // Row 2: Left (Focus Pill + Lock & Ringer Circles) + Right (Authentic iOS Vertical Brightness & Volume Capsules!)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).height(166.dp),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
                     ) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.weight(1f), contentPadding = PaddingValues(10.dp)) {
-                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        LiquidGlassActionButton(Icons.Rounded.Wifi, if (settings.isArabic) "واي فاي" else "Wi-Fi", true, hazeState, settings, Color(0xFF0EA5E9), Modifier.weight(1f), onOpenInternetPanel)
-                                        LiquidGlassActionButton(Icons.Rounded.Bluetooth, if (settings.isArabic) "بلوتوث" else "BT", true, hazeState, settings, Color(0xFF3B82F6), Modifier.weight(1f), onOpenBluetooth)
-                                    }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        LiquidGlassActionButton(Icons.Rounded.SignalCellularAlt, if (settings.isArabic) "بيانات" else "Data", true, hazeState, settings, Color(0xFF22C55E), Modifier.weight(1f), onOpenMobileData)
-                                        LiquidGlassActionButton(Icons.Rounded.AirplanemodeActive, if (settings.isArabic) "طيران" else "Flight", false, hazeState, settings, Color(0xFFF97316), Modifier.weight(1f), onOpenAirplane)
-                                    }
-                                }
-                            }
+                        LiquidCircleButton(
+                            icon = if (isSilentOrVibrate) Icons.Rounded.Vibration else Icons.Rounded.NotificationsActive,
+                            active = isSilentOrVibrate,
+                            activeColor = Color(0xFFFF3B30),
+                            hazeState = hazeState,
+                            settings = settings,
+                            sizeDp = 68,
+                            onClick = onToggleRinger
+                        )
+                        LiquidCircleButton(
+                            icon = Icons.Rounded.Lock,
+                            active = false,
+                            activeColor = Color(0xFF007AFF),
+                            hazeState = hazeState,
+                            settings = settings,
+                            sizeDp = 68,
+                            onClick = { onClose(); onOpenLockScreen() }
+                        )
+                    }
 
-                            LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.weight(1f).height(152.dp), contentPadding = PaddingValues(12.dp)) {
-                                Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-                                    Text(if (settings.isArabic) "المشغّل الصوتي" else "Now Playing", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                    Text(if (settings.isArabic) "تحكم مباشر بوسائط النظام" else "System Media Control", color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = onMediaPrev, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.SkipPrevious, null, tint = Color.White) }
-                                        IconButton(onClick = onMediaPlayPause, modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f))) {
-                                            Icon(if (isPlayingMedia) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, tint = Color.White)
-                                        }
-                                        IconButton(onClick = onMediaNext, modifier = Modifier.size(34.dp)) { Icon(Icons.Rounded.SkipNext, null, tint = Color.White) }
-                                    }
-                                }
-                            }
-                        }
-
-                        LiquidGlassPanel(hazeState = hazeState, settings = settings, contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.Brightness6, null, tint = Color(0xFFFACC15), modifier = Modifier.size(20.dp))
-                                    Slider(value = brightness, onValueChange = onBrightnessChange, valueRange = 0.1f..1f, colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFFFACC15)), modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(Icons.Rounded.VolumeUp, null, tint = Color(0xFF38BDF8), modifier = Modifier.size(20.dp))
-                                    Slider(value = volume, onValueChange = onVolumeChange, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = Color.White, activeTrackColor = Color(0xFF38BDF8)), modifier = Modifier.weight(1f).padding(horizontal = 8.dp))
-                                }
-                            }
-                        }
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            LiquidGlassActionButton(Icons.Rounded.FlashlightOn, if (settings.isArabic) "الكشاف" else "Flashlight", isFlashlightOn, hazeState, settings, Color(0xFFF59E0B), Modifier.weight(1f), onToggleFlashlight)
-                            LiquidGlassActionButton(if (isSilentOrVibrate) Icons.Rounded.Vibration else Icons.Rounded.NotificationsActive, if (settings.isArabic) (if (isSilentOrVibrate) "اهتزاز" else "رنين") else (if (isSilentOrVibrate) "Vibrate" else "Ring"), isSilentOrVibrate, hazeState, settings, Color(0xFFEF4444), Modifier.weight(1f), onToggleRinger)
-                            LiquidGlassActionButton(Icons.Rounded.DoNotDisturbOn, if (settings.isArabic) settings.focusMode.labelAr else settings.focusMode.labelEn, settings.focusMode != FocusMode.NONE, hazeState, settings, Color(0xFFA855F7), Modifier.weight(1f)) {
+                    // Authentic iPhone Focus Mode Pill
+                    LiquidGlassSurface(
+                        hazeState = hazeState,
+                        settings = settings,
+                        shape = RoundedCornerShape(30.dp),
+                        tintOverride = if (settings.focusMode != FocusMode.NONE) Color(0xFF5E5CE6).copy(alpha = 0.80f) else null,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(74.dp)
+                            .clickable {
                                 val next = FocusMode.entries[(settings.focusMode.ordinal + 1) % FocusMode.entries.size]
                                 onUpdateSettings(settings.copy(focusMode = next))
                             }
-                        }
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            LiquidGlassActionButton(Icons.Rounded.CameraAlt, if (settings.isArabic) "الكاميرا" else "Camera", false, hazeState, settings, Color(0xFF38BDF8), Modifier.weight(1f)) { onClose(); onOpenCamera() }
-                            LiquidGlassActionButton(Icons.Rounded.Calculate, if (settings.isArabic) "الحاسبة" else "Calc", false, hazeState, settings, Color(0xFF38BDF8), Modifier.weight(1f)) { onClose(); onOpenCalculator() }
-                            LiquidGlassActionButton(Icons.Rounded.EditNote, if (settings.isArabic) "الملاحظات" else "Notes", false, hazeState, settings, Color(0xFF38BDF8), Modifier.weight(1f)) { onClose(); onOpenNotes() }
-                            LiquidGlassActionButton(Icons.Rounded.Timer, if (settings.isArabic) "المؤقت" else "Timer", false, hazeState, settings, Color(0xFF38BDF8), Modifier.weight(1f)) { onClose(); onOpenTimer() }
-                        }
-                    }
-                } else {
-                    Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (settings.isArabic) "نمط الزجاج السائل (Liquid Glass)" else "Liquid Glass Mode", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    GlassStyle.entries.forEach { style ->
-                                        LiquidGlassPillButton(if (settings.isArabic) style.labelAr else style.labelEn, null, settings.glassStyle == style, hazeState, settings, Color(0xFF0EA5E9), Modifier.weight(1f)) {
-                                            onUpdateSettings(settings.copy(glassStyle = style))
-                                        }
-                                    }
-                                }
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.align(Alignment.CenterStart)
+                        ) {
+                            Box(
+                                modifier = Modifier.size(38.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(Icons.Rounded.DoNotDisturbOn, null, tint = Color.White, modifier = Modifier.size(22.dp))
                             }
-                        }
-
-                        LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (settings.isArabic) "نمط أيقونات iOS 27" else "iOS 27 Icon Style", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    IconStyle.entries.forEach { style ->
-                                        LiquidGlassPillButton(if (settings.isArabic) style.labelAr else style.labelEn, null, settings.iconStyle == style, hazeState, settings, Color(0xFF6366F1), Modifier.weight(1f)) {
-                                            onUpdateSettings(settings.copy(iconStyle = style))
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(if (settings.isArabic) "خلفيات iOS 27 التفاعلية" else "iOS 27 Wallpapers", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    LiquidWallpapers.palettes.forEachIndexed { idx, (_, colors) ->
-                                        Box(
-                                            modifier = Modifier.weight(1f).height(54.dp).clip(RoundedCornerShape(14.dp)).background(Brush.linearGradient(colors)).clickable {
-                                                onUpdateSettings(settings.copy(wallpaperIndex = idx))
-                                            }
-                                        ) {
-                                            if (settings.wallpaperIndex == idx) {
-                                                Box(modifier = Modifier.align(Alignment.Center).size(14.dp).clip(CircleShape).background(Color.White))
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        LiquidGlassPillButton(if (settings.isArabic) "فتح إعدادات الآيفون المتقدمة" else "Open Full iOS Settings", Icons.Rounded.Settings, true, hazeState, settings, Color(0xFF0EA5E9), Modifier.fillMaxWidth()) {
-                            onClose(); onOpenSettings()
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                text = if (settings.isArabic) settings.focusMode.labelAr else settings.focusMode.labelEn,
+                                color = Color.White,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }
+
+                // Authentic iPhone Vertical Glass Capsules (Brightness & Volume)
+                Row(
+                    modifier = Modifier.weight(1f).height(166.dp),
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    IosVerticalCapsuleSlider(
+                        value = brightness,
+                        icon = Icons.Rounded.Brightness6,
+                        hazeState = hazeState,
+                        settings = settings,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onValueChange = onBrightnessChange
+                    )
+                    IosVerticalCapsuleSlider(
+                        value = volume,
+                        icon = Icons.Rounded.VolumeUp,
+                        hazeState = hazeState,
+                        settings = settings,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        onValueChange = onVolumeChange
+                    )
+                }
             }
+
+            // Row 3: Authentic Circular iOS 27 Quick Tools
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                LiquidCircleButton(Icons.Rounded.FlashlightOn, isFlashlightOn, Color(0xFFFF9F0A), hazeState, settings, 68, onToggleFlashlight)
+                LiquidCircleButton(Icons.Rounded.Timer, false, Color(0xFFFF9F0A), hazeState, settings, 68) { onClose(); onOpenTimer() }
+                LiquidCircleButton(Icons.Rounded.Calculate, false, Color(0xFF007AFF), hazeState, settings, 68) { onClose(); onOpenCalculator() }
+                LiquidCircleButton(Icons.Rounded.CameraAlt, false, Color(0xFF007AFF), hazeState, settings, 68) { onClose(); onOpenCamera() }
+            }
+
+            // Row 4: Notes, Siri Glow, Settings
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                LiquidCircleButton(Icons.Rounded.EditNote, false, Color(0xFFFFCC00), hazeState, settings, 64) { onClose(); onOpenNotes() }
+                LiquidCircleButton(Icons.Rounded.AutoAwesome, true, Color(0xFF5E5CE6), hazeState, settings, 64) { onClose(); onOpenSiri() }
+                LiquidCircleButton(Icons.Rounded.Settings, false, Color(0xFF8E8E93), hazeState, settings, 64) { onClose(); onOpenSettings() }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Swipe-up Home Indicator to dismiss Control Center
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .width(134.dp)
+                    .height(5.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.85f))
+                    .clickable { onClose() }
+            )
+        }
+    }
+}
+
+@Composable
+private fun IosVerticalCapsuleSlider(
+    value: Float,
+    icon: ImageVector,
+    hazeState: HazeState,
+    settings: LauncherSettings,
+    modifier: Modifier = Modifier,
+    onValueChange: (Float) -> Unit
+) {
+    val clamped = value.coerceIn(0.05f, 1f)
+    LiquidGlassSurface(
+        hazeState = hazeState,
+        settings = settings,
+        shape = RoundedCornerShape(30.dp),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier.pointerInput(clamped) {
+            detectVerticalDragGestures { _, dragAmount ->
+                val delta = -dragAmount / size.height.toFloat().coerceAtLeast(1f)
+                onValueChange((clamped + delta).coerceIn(0.05f, 1f))
+            }
+        }
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Luminous white liquid fill rising from bottom
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .fillMaxHeight(fraction = clamped)
+                    .background(Color.White.copy(alpha = 0.88f))
+            )
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (clamped > 0.28f) Color(0xFF1C1C1E) else Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 16.dp)
+                    .size(24.dp)
+            )
         }
     }
 }

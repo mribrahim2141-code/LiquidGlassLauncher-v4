@@ -43,7 +43,8 @@ import androidx.compose.ui.unit.sp
 import com.ios27.liquidglass.launcher.data.LauncherSettings
 import com.ios27.liquidglass.launcher.data.NotificationItem
 import com.ios27.liquidglass.launcher.data.WeatherInfo
-import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPanel
+import com.ios27.liquidglass.launcher.ui.theme.LiquidCircleButton
+import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -64,12 +65,8 @@ fun LockScreenOverlay(
 ) {
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
-        while (true) {
-            nowMillis = System.currentTimeMillis()
-            delay(1000L)
-        }
+        while (true) { nowMillis = System.currentTimeMillis(); delay(1000L) }
     }
-
     val locale = if (settings.isArabic) Locale("ar") else Locale.ENGLISH
     val dateStr = remember(nowMillis / 60000L, settings.isArabic) {
         SimpleDateFormat("EEEE، d MMMM", locale).format(Date(nowMillis))
@@ -81,7 +78,7 @@ fun LockScreenOverlay(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.25f))
+            .background(Color.Black.copy(alpha = 0.18f))
             .pointerInput(Unit) {
                 var drag = 0f
                 detectVerticalDragGestures(
@@ -94,122 +91,44 @@ fun LockScreenOverlay(
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 18.dp)
     ) {
-        // Top Authentic iOS 27 Lock Screen Clock & Widgets
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 34.dp)
+            modifier = Modifier.fillMaxWidth().padding(top = 38.dp)
         ) {
-            Icon(
-                imageVector = Icons.Rounded.LockOpen,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(22.dp)
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = dateStr,
-                color = Color.White.copy(alpha = 0.92f),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Text(
-                text = timeStr,
-                color = Color.White.copy(alpha = 0.96f),
-                fontSize = 86.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-2).sp
-            )
+            Icon(Icons.Rounded.LockOpen, null, tint = Color.White.copy(alpha = 0.85f), modifier = Modifier.size(20.dp))
             Spacer(Modifier.height(6.dp))
-            LiquidGlassPanel(
-                hazeState = hazeState,
-                settings = settings,
-                shape = CircleShape,
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-            ) {
+            Text(dateStr, color = Color.White.copy(alpha = 0.94f), fontSize = 19.sp, fontWeight = FontWeight.Medium)
+            Text(timeStr, color = Color.White.copy(alpha = 0.95f), fontSize = 92.sp, fontWeight = FontWeight.Bold, letterSpacing = (-3).sp)
+            LiquidGlassSurface(hazeState = hazeState, settings = settings, shape = CircleShape, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.WbSunny, null, tint = Color(0xFFFACC15), modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.WbSunny, null, tint = Color(0xFFFFD60A), modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = if (settings.isArabic) "${weather.cityAr} ${weather.tempC}° • ${weather.conditionAr} • $batteryPercent%" else "${weather.cityEn} ${weather.tempC}° • $batteryPercent%",
-                        color = Color.White,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium
+                        if (settings.isArabic) "${weather.cityAr} ${weather.tempC}° • ${weather.conditionAr} • $batteryPercent%" else "${weather.cityEn} ${weather.tempC}° • $batteryPercent%",
+                        color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Medium
                     )
                 }
             }
         }
 
-        // Bottom Stacked Notifications + iOS Flashlight & Camera Buttons + Home Bar
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-        ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             notifications.take(2).forEach { n ->
-                LiquidGlassPanel(
-                    hazeState = hazeState,
-                    settings = settings,
-                    contentPadding = PaddingValues(12.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                ) {
+                LiquidGlassSurface(hazeState = hazeState, settings = settings, contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
                     Column {
                         Text(n.appName, color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
                         Text(n.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (n.text.isNotBlank()) {
-                            Text(n.text, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+                        if (n.text.isNotBlank()) Text(n.text, color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
-
             Spacer(Modifier.height(14.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LiquidGlassPanel(
-                    hazeState = hazeState,
-                    settings = settings,
-                    shape = CircleShape,
-                    tintOverride = if (isFlashlightOn) Color(0xFFF59E0B).copy(alpha = 0.85f) else null,
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(54.dp).clickable { onToggleFlashlight() }
-                ) {
-                    Icon(Icons.Rounded.FlashlightOn, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(24.dp))
-                }
-
-                Text(
-                    text = if (settings.isArabic) "اسحب للأعلى للفتح" else "Swipe up to open",
-                    color = Color.White.copy(alpha = 0.82f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable { onUnlock() }
-                )
-
-                LiquidGlassPanel(
-                    hazeState = hazeState,
-                    settings = settings,
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(54.dp).clickable { onOpenCamera() }
-                ) {
-                    Icon(Icons.Rounded.CameraAlt, null, tint = Color.White, modifier = Modifier.align(Alignment.Center).size(24.dp))
-                }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                LiquidCircleButton(Icons.Rounded.FlashlightOn, isFlashlightOn, Color(0xFFFF9F0A), hazeState, settings, 54, onToggleFlashlight)
+                Text(if (settings.isArabic) "اسحب للأعلى للفتح" else "Swipe up to open", color = Color.White.copy(alpha = 0.85f), fontSize = 12.sp, modifier = Modifier.clickable { onUnlock() })
+                LiquidCircleButton(Icons.Rounded.CameraAlt, false, Color(0xFF007AFF), hazeState, settings, 54, onOpenCamera)
             }
-
-            Spacer(Modifier.height(16.dp))
-            // Authentic iPhone Home Indicator Bar
-            Box(
-                modifier = Modifier
-                    .width(136.dp)
-                    .height(5.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.88f))
-                    .clickable { onUnlock() }
-            )
+            Spacer(Modifier.height(18.dp))
+            Box(modifier = Modifier.width(136.dp).height(5.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.9f)).clickable { onUnlock() })
         }
     }
 }

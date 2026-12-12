@@ -12,12 +12,9 @@ android {
         applicationId = "com.ios27.liquidglass.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 402
-        versionName = "4.0.2-TrueIOS27"
-
-        vectorDrawables {
-            useSupportLibrary = true
-        }
+        versionCode = 500
+        versionName = "5.0.0-iOS27-Authentic"
+        vectorDrawables { useSupportLibrary = true }
     }
 
     buildTypes {
@@ -30,29 +27,16 @@ android {
                 "proguard-rules.pro"
             )
         }
-        debug {
-            isMinifyEnabled = false
-        }
+        debug { isMinifyEnabled = false }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    buildFeatures {
-        compose = true
-    }
-
-    packaging {
-        resources {
-            excludes += "/META-INF/{AL2.0,LGPL2.1}"
-        }
-    }
+    kotlinOptions { jvmTarget = "17" }
+    buildFeatures { compose = true }
+    packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
 }
 
 dependencies {
@@ -67,7 +51,6 @@ dependencies {
 
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.material3:material3")

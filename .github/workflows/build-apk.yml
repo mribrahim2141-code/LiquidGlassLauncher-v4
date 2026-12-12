@@ -1,4 +1,4 @@
-name: Build iOS 27 True-iOS Launcher APK (v4.0)
+name: Build iOS 27 Authentic Launcher APK (v5.0)
 
 on:
   push:
@@ -27,16 +27,16 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build R8-Minified Release APK
-        run: gradle assembleRelease --stacktrace
+        run: gradle assembleRelease
 
       - name: Publish APK directly to GitHub Releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           APK_PATH="app/build/outputs/apk/release/app-release.apk"
-          TAG="v4.0.0-${{ github.run_number }}"
-          OUT_APK="iOS27-TrueIOS-Launcher-${TAG}.apk"
+          TAG="v5.0.0-${{ github.run_number }}"
+          OUT_APK="iOS27-Authentic-Launcher-${TAG}.apk"
           cp "$APK_PATH" "$OUT_APK"
           gh release create "$TAG" "$OUT_APK" \
-            --title "iOS 27 True-iOS Launcher ${TAG}" \
-            --notes "إصدار v4.0.0: الجزيرة التفاعلية العائمة فوق جميع التطبيقات، شاشة قفل iOS 27، وضع الاهتزاز Jiggle Mode، أنماط أيقونات زجاجية وداكنة، وسحب مركز التحكم من الزاوية العلوية."
+            --title "iOS 27 Authentic Launcher ${TAG}" \
+            --notes "إعادة تصميم كاملة iOS 27: صفحات أفقية مثل الآيفون، مركز تحكم بكبسولات سطوع وصوت عمودية وأزرار دائرية زجاجية، ويدجتس 2x2 نظيفة، وشريط حالة آيفون مع الجزيرة التفاعلية."

@@ -5,7 +5,7 @@ import android.content.SharedPreferences
 
 class LauncherPrefs(context: Context) {
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("ios27_liquid_glass_v4_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences("ios27_authentic_v5_prefs", Context.MODE_PRIVATE)
 
     fun loadSettings(): LauncherSettings {
         val styleName = prefs.getString("glass_style", GlassStyle.CLEAR.name) ?: GlassStyle.CLEAR.name
@@ -16,10 +16,8 @@ class LauncherPrefs(context: Context) {
             isArabic = prefs.getBoolean("is_arabic", true),
             glassStyle = runCatching { GlassStyle.valueOf(styleName) }.getOrDefault(GlassStyle.CLEAR),
             iconStyle = runCatching { IconStyle.valueOf(iconStyleName) }.getOrDefault(IconStyle.ORIGINAL),
-            blurRadiusDp = prefs.getFloat("blur_radius", 15f),
-            glassOpacity = prefs.getFloat("glass_opacity", 0.24f),
-            cornerRadiusDp = prefs.getFloat("corner_radius", 24f),
-            gridColumns = prefs.getInt("grid_columns", 4).coerceIn(4, 5),
+            blurRadiusDp = prefs.getFloat("blur_radius", 20f),
+            glassOpacity = prefs.getFloat("glass_opacity", 0.22f),
             showAppLabels = prefs.getBoolean("show_labels", true),
             wallpaperIndex = prefs.getInt("wallpaper_index", 0),
             focusMode = runCatching { FocusMode.valueOf(focusName) }.getOrDefault(FocusMode.NONE),
@@ -38,8 +36,6 @@ class LauncherPrefs(context: Context) {
             .putString("icon_style", s.iconStyle.name)
             .putFloat("blur_radius", s.blurRadiusDp)
             .putFloat("glass_opacity", s.glassOpacity)
-            .putFloat("corner_radius", s.cornerRadiusDp)
-            .putInt("grid_columns", s.gridColumns)
             .putBoolean("show_labels", s.showAppLabels)
             .putInt("wallpaper_index", s.wallpaperIndex)
             .putString("focus_mode", s.focusMode.name)
@@ -52,35 +48,5 @@ class LauncherPrefs(context: Context) {
     }
 
     fun loadNotes(): String = prefs.getString("quick_notes", "") ?: ""
-
-    fun saveNotes(text: String) {
-        prefs.edit().putString("quick_notes", text).apply()
-    }
-
-    fun loadTasks(): List<DailyTaskItem> {
-        val raw = prefs.getString("daily_tasks", null)
-        if (raw == null) {
-            return listOf(
-                DailyTaskItem(1L, "مراجعة الإشعارات اليومية", false),
-                DailyTaskItem(2L, "تفعيل الجزيرة العائمة فوق التطبيقات", false),
-                DailyTaskItem(3L, "تخصيص أيقونات Liquid Glass", true)
-            )
-        }
-        if (raw.isBlank()) return emptyList()
-        return raw.split("\n").mapNotNull { line ->
-            val parts = line.split(":::")
-            if (parts.size >= 3) {
-                DailyTaskItem(
-                    id = parts[0].toLongOrNull() ?: System.nanoTime(),
-                    completed = parts[1] == "1",
-                    title = parts[2]
-                )
-            } else null
-        }
-    }
-
-    fun saveTasks(tasks: List<DailyTaskItem>) {
-        val encoded = tasks.joinToString("\n") { "${it.id}:::${if (it.completed) "1" else "0"}:::${it.title.replace(":::", " ")}" }
-        prefs.edit().putString("daily_tasks", encoded).apply()
-    }
+    fun saveNotes(text: String) { prefs.edit().putString("quick_notes", text).apply() }
 }

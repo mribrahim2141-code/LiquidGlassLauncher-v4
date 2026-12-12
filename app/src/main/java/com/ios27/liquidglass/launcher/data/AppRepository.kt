@@ -31,7 +31,7 @@ object AppRepository {
                 val pkg = info.activityInfo.packageName
                 val label = info.loadLabel(pm)?.toString() ?: pkg
                 val iconBitmap = runCatching {
-                    drawableToBitmap(info.loadIcon(pm), 96).asImageBitmap()
+                    drawableToBitmap(info.loadIcon(pm), 120).asImageBitmap()
                 }.getOrNull()
                 InstalledApp(
                     packageName = pkg,
@@ -57,11 +57,11 @@ object AppRepository {
     private fun categorizePackage(pkg: String, label: String): AppCategory {
         val p = (pkg + " " + label).lowercase()
         return when {
-            listOf("whatsapp", "telegram", "instagram", "snapchat", "twitter", "x.com", "facebook", "messenger", "discord", "tiktok", "signal", "viber", "chat", "mail", "gmail", "dialer", "phone", "contacts", "messaging").any { p.contains(it) } -> AppCategory.SOCIAL
-            listOf("docs", "sheets", "slides", "drive", "notion", "calendar", "notes", "office", "word", "excel", "pdf", "keep", "tasks", "slack", "teams", "zoom", "meet", "browser", "chrome", "edge", "firefox").any { p.contains(it) } -> AppCategory.PRODUCTIVITY
-            listOf("youtube", "spotify", "netflix", "music", "video", "gallery", "photos", "camera", "game", "play", "twitch", "shahid", "anghami", "sound").any { p.contains(it) } -> AppCategory.ENTERTAINMENT
-            listOf("calc", "clock", "weather", "maps", "files", "compass", "recorder", "translate", "scanner", "bank", "wallet", "health", "fitness").any { p.contains(it) } -> AppCategory.UTILITIES
-            listOf("settings", "android.system", "huawei", "honor", "hihonor", "google.android.gms", "vending", "security", "backup").any { p.contains(it) } -> AppCategory.SYSTEM
+            listOf("whatsapp", "telegram", "instagram", "snapchat", "twitter", "facebook", "messenger", "discord", "tiktok", "signal", "chat", "mail", "gmail", "dialer", "phone", "contacts", "messaging").any { p.contains(it) } -> AppCategory.SOCIAL
+            listOf("docs", "sheets", "slides", "drive", "notion", "calendar", "notes", "office", "word", "excel", "pdf", "keep", "tasks", "slack", "teams", "zoom", "meet", "browser", "chrome", "edge").any { p.contains(it) } -> AppCategory.PRODUCTIVITY
+            listOf("youtube", "spotify", "netflix", "music", "video", "gallery", "photos", "camera", "game", "play", "twitch", "shahid", "anghami").any { p.contains(it) } -> AppCategory.ENTERTAINMENT
+            listOf("calc", "clock", "weather", "maps", "files", "compass", "recorder", "translate", "scanner", "bank", "wallet", "health").any { p.contains(it) } -> AppCategory.UTILITIES
+            listOf("settings", "android.system", "huawei", "honor", "hihonor", "google.android.gms", "vending").any { p.contains(it) } -> AppCategory.SYSTEM
             else -> AppCategory.OTHER
         }
     }
@@ -88,10 +88,8 @@ object AppRepository {
                     95, 96, 99 -> "عاصف" to "Thunderstorm"
                     else -> "معتدل" to "Mild"
                 }
-                WeatherInfo(tempC = temp, conditionAr = ar, conditionEn = en, isLive = true)
-            } else {
-                WeatherInfo()
-            }
+                WeatherInfo(tempC = temp, highC = temp + 4, lowC = temp - 5, conditionAr = ar, conditionEn = en)
+            } else WeatherInfo()
         } catch (_: Exception) {
             WeatherInfo()
         }

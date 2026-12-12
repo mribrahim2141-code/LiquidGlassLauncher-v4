@@ -29,7 +29,6 @@ import java.util.Date
 import java.util.Locale
 
 class FloatingIslandService : Service() {
-
     private var windowManager: WindowManager? = null
     private var rootView: LinearLayout? = null
     private var statusLabel: TextView? = null
@@ -48,10 +47,7 @@ class FloatingIslandService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        if (!Settings.canDrawOverlays(this)) {
-            stopSelf()
-            return
-        }
+        if (!Settings.canDrawOverlays(this)) { stopSelf(); return }
         startForegroundNotification()
         attachFloatingPill()
         handler.post(ticker)
@@ -65,57 +61,37 @@ class FloatingIslandService : Service() {
     }
 
     private fun dp(value: Int): Int = TypedValue.applyDimension(
-        TypedValue.COMPLEX_UNIT_DIP,
-        value.toFloat(),
-        resources.displayMetrics
+        TypedValue.COMPLEX_UNIT_DIP, value.toFloat(), resources.displayMetrics
     ).toInt()
 
     private fun startForegroundNotification() {
         val channelId = "ios27_floating_island"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                channelId,
-                "iOS 27 Dynamic Island",
-                NotificationManager.IMPORTANCE_MIN
-            )
-            val nm = getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(channel)
+            val channel = NotificationChannel(channelId, "iOS 27 Dynamic Island", NotificationManager.IMPORTANCE_MIN)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(this, channelId)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(this)
-        }
-        val notif = builder
-            .setContentTitle("الجزيرة التفاعلية iOS 27")
-            .setContentText("الجزيرة نشطة فوق التطبيقات")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .build()
-        startForeground(2701, notif)
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(this, channelId)
+        else @Suppress("DEPRECATION") Notification.Builder(this)
+        startForeground(2701, builder.setContentTitle("iOS 27 Dynamic Island").setContentText("Active").setSmallIcon(android.R.drawable.ic_dialog_info).build())
     }
 
     private fun attachFloatingPill() {
         windowManager = getSystemService(Context.WINDOW_SERVICE) as WindowManager
-
         val bg = GradientDrawable().apply {
-            setColor(Color.parseColor("#EE080A10"))
+            setColor(Color.parseColor("#F5050608"))
             cornerRadius = dp(24).toFloat()
-            setStroke(dp(1), Color.parseColor("#6638BDF8"))
+            setStroke(dp(1), Color.parseColor("#33FFFFFF"))
         }
-
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             background = bg
-            setPadding(dp(14), dp(6), dp(14), dp(6))
+            setPadding(dp(16), dp(6), dp(16), dp(6))
         }
-
         val label = TextView(this).apply {
             setTextColor(Color.WHITE)
             textSize = 12f
             gravity = Gravity.CENTER
-            text = "iOS 27 • 100%"
         }
         statusLabel = label
         container.addView(label)
@@ -126,49 +102,36 @@ class FloatingIslandService : Service() {
             visibility = View.GONE
             setPadding(0, dp(6), 0, dp(2))
         }
-
-        fun makeAction(text: String, onClick: () -> Unit): TextView {
-            return TextView(this).apply {
-                this.text = text
-                setTextColor(Color.parseColor("#7DD3FC"))
-                textSize = 12f
-                setPadding(dp(10), dp(4), dp(10), dp(4))
-                setOnClickListener { onClick() }
-            }
+        fun makeAction(text: String, onClick: () -> Unit): TextView = TextView(this).apply {
+            this.text = text
+            setTextColor(Color.parseColor("#7DD3FC"))
+            textSize = 12f
+            setPadding(dp(10), dp(4), dp(10), dp(4))
+            setOnClickListener { onClick() }
         }
-
         controls.addView(makeAction("⏮") { dispatchMedia(KeyEvent.KEYCODE_MEDIA_PREVIOUS) })
         controls.addView(makeAction("⏯") { dispatchMedia(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE) })
         controls.addView(makeAction("⏭") { dispatchMedia(KeyEvent.KEYCODE_MEDIA_NEXT) })
         controls.addView(makeAction("الرئيسية") {
-            val i = Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            startActivity(i)
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             toggleExpanded()
         })
-
         expandedRow = controls
         container.addView(controls)
-
         container.setOnClickListener { toggleExpanded() }
 
-        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-        } else {
-            @Suppress("DEPRECATION")
-            WindowManager.LayoutParams.TYPE_PHONE
-        }
+        val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
 
         val params = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT,
             type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = dp(8)
+            y = dp(6)
         }
-
         rootView = container
         runCatching { windowManager?.addView(container, params) }
         updatePillText()
@@ -189,8 +152,6 @@ class FloatingIslandService : Service() {
         val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
         val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
         val time = SimpleDateFormat("HH:mm", Locale.ENGLISH).format(Date())
-        val count = NotificationStore.notifications.value.size
-        val badge = if (count > 0) " • 🔔$count" else ""
-        statusLabel?.text = "$time  •  🔋$pct%$badge"
+        statusLabel?.text = "$time  •  $pct%"
     }
 }

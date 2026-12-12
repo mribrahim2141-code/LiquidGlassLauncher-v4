@@ -3,19 +3,19 @@ package com.ios27.liquidglass.launcher.data
 import androidx.compose.ui.graphics.ImageBitmap
 
 enum class GlassStyle(val labelAr: String, val labelEn: String) {
-    CLEAR("زجاج شفاف", "Clear Glass"),
-    FROSTED_DARK("زجاج داكن", "Frosted Dark"),
-    TINTED("زجاج ملوّن", "Tinted Glass")
+    CLEAR("زجاج شفاف", "Clear"),
+    FROSTED_DARK("داكن زجاجي", "Dark"),
+    TINTED("ملوّن", "Tinted")
 }
 
 enum class IconStyle(val labelAr: String, val labelEn: String) {
-    ORIGINAL("أصلي", "Original"),
-    GLASS_TINT("زجاجي ملوّن", "Liquid Tint"),
-    DARK_MODE("داكن iOS", "Dark Icons")
+    ORIGINAL("أصلي", "Default"),
+    LIQUID_CLEAR("زجاجي iOS 27", "Liquid Clear"),
+    DARK_MODE("داكن", "Dark")
 }
 
 enum class FocusMode(val labelAr: String, val labelEn: String) {
-    NONE("إيقاف", "Off"),
+    NONE("التركيز", "Focus"),
     DO_NOT_DISTURB("عدم الإزعاج", "Do Not Disturb"),
     WORK("العمل", "Work"),
     SLEEP("النوم", "Sleep"),
@@ -36,7 +36,6 @@ enum class ActiveOverlay {
     LOCK_SCREEN,
     CONTROL_CENTER,
     SPOTLIGHT,
-    APP_LIBRARY,
     NOTIFICATIONS,
     SETTINGS,
     SIRI_GLOW,
@@ -52,19 +51,14 @@ data class InstalledApp(
     val category: AppCategory
 )
 
-data class DailyTaskItem(
-    val id: Long,
-    val title: String,
-    val completed: Boolean = false
-)
-
 data class WeatherInfo(
     val tempC: Int = 29,
+    val highC: Int = 33,
+    val lowC: Int = 24,
     val conditionAr: String = "صافٍ",
     val conditionEn: String = "Clear",
     val cityAr: String = "جدة",
-    val cityEn: String = "Jeddah",
-    val isLive: Boolean = false
+    val cityEn: String = "Jeddah"
 )
 
 data class NotificationItem(
@@ -80,10 +74,8 @@ data class LauncherSettings(
     val isArabic: Boolean = true,
     val glassStyle: GlassStyle = GlassStyle.CLEAR,
     val iconStyle: IconStyle = IconStyle.ORIGINAL,
-    val blurRadiusDp: Float = 15f,
-    val glassOpacity: Float = 0.24f,
-    val cornerRadiusDp: Float = 24f,
-    val gridColumns: Int = 4,
+    val blurRadiusDp: Float = 20f,
+    val glassOpacity: Float = 0.22f,
     val showAppLabels: Boolean = true,
     val wallpaperIndex: Int = 0,
     val focusMode: FocusMode = FocusMode.NONE,

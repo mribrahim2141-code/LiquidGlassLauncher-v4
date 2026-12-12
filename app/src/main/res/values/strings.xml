@@ -1,4 +1,4 @@
 <resources>
-    <string name="app_name">iOS 27 Liquid Glass</string>
-    <string name="notification_listener_label">مركز إشعارات iOS 27</string>
+    <string name="app_name">iOS 27</string>
+    <string name="notification_listener_label">إشعارات iOS 27</string>
 </resources>

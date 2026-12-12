@@ -59,9 +59,92 @@ import com.ios27.liquidglass.launcher.data.AppCategory
 import com.ios27.liquidglass.launcher.data.InstalledApp
 import com.ios27.liquidglass.launcher.data.LauncherSettings
 import com.ios27.liquidglass.launcher.data.NotificationItem
-import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPanel
 import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPillButton
+import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
+
+/**
+ * Authentic iPhone App Library Page (swiped horizontally as the final Home page!)
+ */
+@Composable
+fun IosAppLibraryPage(
+    apps: List<InstalledApp>,
+    hazeState: HazeState,
+    settings: LauncherSettings,
+    onLaunchApp: (InstalledApp) -> Unit,
+    onOpenSpotlight: () -> Unit
+) {
+    val grouped = remember(apps) {
+        AppCategory.entries.mapNotNull { cat ->
+            val list = apps.filter { it.category == cat }
+            if (list.isEmpty()) null else cat to list
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        // Authentic iPhone App Library top search pill
+        LiquidGlassSurface(
+            hazeState = hazeState,
+            settings = settings,
+            shape = RoundedCornerShape(22.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().clickable { onOpenSpotlight() }
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Search, null, tint = Color.White.copy(alpha = 0.8f), modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(if (settings.isArabic) "مكتبة التطبيقات" else "App Library", color = Color.White.copy(alpha = 0.85f), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            }
+        }
+
+        // Authentic 2-column iPhone Category Folder Pods
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            items(grouped, key = { it.first.name }) { (cat, catApps) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    LiquidGlassSurface(
+                        hazeState = hazeState,
+                        settings = settings,
+                        shape = RoundedCornerShape(28.dp),
+                        contentPadding = PaddingValues(12.dp),
+                        modifier = Modifier.fillMaxWidth().height(156.dp)
+                    ) {
+                        Column(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
+                            catApps.take(4).chunked(2).forEach { pair ->
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    pair.forEach { app ->
+                                        Box(
+                                            modifier = Modifier.size(58.dp).clip(RoundedCornerShape(24)).clickable { onLaunchApp(app) }
+                                        ) {
+                                            if (app.icon != null) {
+                                                Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.fillMaxSize())
+                                            }
+                                        }
+                                    }
+                                    if (pair.size == 1) Spacer(Modifier.size(58.dp))
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = if (settings.isArabic) cat.labelAr else cat.labelEn,
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            }
+        }
+    }
+}
 
 @Composable
 fun SpotlightOverlay(
@@ -80,28 +163,24 @@ fun SpotlightOverlay(
     val mathResult = remember(query) { evaluateSimpleMath(query) }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.52f))
-            .statusBarsPadding()
-            .padding(16.dp)
+        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.50f)).statusBarsPadding().padding(16.dp)
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    placeholder = { Text(if (settings.isArabic) "ابحث في التطبيقات أو احسب (مثل 25*4)..." else "Search apps or calculate...", color = Color.White.copy(alpha = 0.65f), fontSize = 13.sp) },
+                    placeholder = { Text(if (settings.isArabic) "بحث" else "Search", color = Color.White.copy(alpha = 0.7f), fontSize = 15.sp) },
                     leadingIcon = { Icon(Icons.Rounded.Search, null, tint = Color.White) },
                     singleLine = true,
                     shape = RoundedCornerShape(22.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White,
                         unfocusedTextColor = Color.White,
-                        focusedBorderColor = Color.White.copy(alpha = 0.7f),
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.35f),
-                        focusedContainerColor = Color.White.copy(alpha = 0.14f),
-                        unfocusedContainerColor = Color.White.copy(alpha = 0.10f)
+                        focusedBorderColor = Color.White.copy(alpha = 0.65f),
+                        unfocusedBorderColor = Color.White.copy(alpha = 0.30f),
+                        focusedContainerColor = Color.White.copy(alpha = 0.16f),
+                        unfocusedContainerColor = Color.White.copy(alpha = 0.12f)
                     ),
                     modifier = Modifier.weight(1f)
                 )
@@ -110,33 +189,32 @@ fun SpotlightOverlay(
 
             if (mathResult != null) {
                 Spacer(Modifier.height(10.dp))
-                LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
-                    Text("= $mathResult", color = Color(0xFF7DD3FC), fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                LiquidGlassSurface(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
+                    Text("= $mathResult", color = Color(0xFF7DD3FC), fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 }
             }
 
             if (query.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
-                LiquidGlassPillButton(if (settings.isArabic) "البحث في الويب عن $query" else "Search web for $query", Icons.Rounded.Search, true, hazeState, settings, Color(0xFF0EA5E9), Modifier.fillMaxWidth()) {
+                Spacer(Modifier.height(10.dp))
+                LiquidGlassPillButton(if (settings.isArabic) "البحث في الويب عن $query" else "Search web for $query", Icons.Rounded.Search, true, hazeState, settings, Color(0xFF007AFF), Modifier.fillMaxWidth()) {
                     onWebSearch(query); onClose()
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
-
+            Spacer(Modifier.height(14.dp))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(4),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.weight(1f)
             ) {
                 items(filtered, key = { it.packageName }) { app ->
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.clip(RoundedCornerShape(16.dp)).clickable { onLaunchApp(app); onClose() }.padding(4.dp)
+                        modifier = Modifier.clickable { onLaunchApp(app); onClose() }
                     ) {
                         if (app.icon != null) {
-                            Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)))
+                            Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.size(58.dp).clip(RoundedCornerShape(24)))
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(app.label, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -149,77 +227,15 @@ fun SpotlightOverlay(
 
 private fun evaluateSimpleMath(input: String): String? {
     val clean = input.replace(" ", "")
-    val regex = Regex("""^(-?\d+(?:\.\d+)?)([+\-*/])(-?\d+(?:\.\d+)?)$""")
+    val regex = Regex("^(-?\\d+(?:\\.\\d+)?)([+\\-*/])(-?\\d+(?:\\.\\d+)?)$")
     val match = regex.matchEntire(clean) ?: return null
     val a = match.groupValues[1].toDoubleOrNull() ?: return null
     val op = match.groupValues[2]
     val b = match.groupValues[3].toDoubleOrNull() ?: return null
     val res = when (op) {
-        "+" -> a + b
-        "-" -> a - b
-        "*" -> a * b
-        "/" -> if (b != 0.0) a / b else return null
-        else -> return null
+        "+" -> a + b; "-" -> a - b; "*" -> a * b; "/" -> if (b != 0.0) a / b else return null; else -> return null
     }
     return if (res % 1.0 == 0.0) res.toLong().toString() else String.format("%.2f", res)
-}
-
-@Composable
-fun AppLibraryOverlay(
-    apps: List<InstalledApp>,
-    hazeState: HazeState,
-    settings: LauncherSettings,
-    onLaunchApp: (InstalledApp) -> Unit,
-    onClose: () -> Unit
-) {
-    val grouped = remember(apps) {
-        AppCategory.entries.mapNotNull { cat ->
-            val list = apps.filter { it.category == cat }
-            if (list.isEmpty()) null else cat to list
-        }
-    }
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.50f))
-            .statusBarsPadding()
-            .padding(16.dp)
-    ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (settings.isArabic) "مكتبة التطبيقات" else "App Library", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null, tint = Color.White) }
-            }
-            Spacer(Modifier.height(10.dp))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.weight(1f)) {
-                items(grouped, key = { it.first.name }) { (category, catApps) ->
-                    LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(if (settings.isArabic) "${category.labelAr} (${catApps.size})" else "${category.labelEn} (${catApps.size})", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                            catApps.chunked(4).forEach { rowApps ->
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    rowApps.forEach { app ->
-                                        Column(
-                                            horizontalAlignment = Alignment.CenterHorizontally,
-                                            modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable { onLaunchApp(app); onClose() }.padding(4.dp)
-                                        ) {
-                                            if (app.icon != null) {
-                                                Image(bitmap = app.icon, contentDescription = app.label, modifier = Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)))
-                                            }
-                                            Spacer(Modifier.height(3.dp))
-                                            Text(app.label, color = Color.White, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        }
-                                    }
-                                    repeat(4 - rowApps.size) { Spacer(modifier = Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -232,43 +248,35 @@ fun NotificationCenterOverlay(
     onGrantAccess: () -> Unit,
     onClose: () -> Unit
 ) {
-    Box(
-        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.52f)).statusBarsPadding().padding(16.dp)
-    ) {
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.50f)).statusBarsPadding().padding(18.dp)) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(if (settings.isArabic) "مركز الإشعارات" else "Notification Center", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text(if (settings.isArabic) "مركز الإشعارات" else "Notification Center", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Row {
-                    if (notifications.isNotEmpty()) {
-                        IconButton(onClick = onClearAll) { Icon(Icons.Rounded.DeleteSweep, null, tint = Color.White) }
-                    }
+                    if (notifications.isNotEmpty()) IconButton(onClick = onClearAll) { Icon(Icons.Rounded.DeleteSweep, null, tint = Color.White) }
                     IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, null, tint = Color.White) }
                 }
             }
-
-            Spacer(Modifier.height(10.dp))
-
+            Spacer(Modifier.height(12.dp))
             if (notifications.isEmpty()) {
-                LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 20.dp)) {
-                        Icon(Icons.Rounded.NotificationsOff, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(36.dp))
+                LiquidGlassSurface(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth().padding(vertical = 22.dp)) {
+                        Icon(Icons.Rounded.NotificationsOff, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(34.dp))
                         Spacer(Modifier.height(8.dp))
-                        Text(if (settings.isArabic) "لا توجد إشعارات حالياً" else "No active notifications", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(10.dp))
-                        LiquidGlassPillButton(if (settings.isArabic) "تفعيل صلاحية قراءة الإشعارات" else "Enable Notification Access", null, true, hazeState, settings, Color(0xFF0EA5E9), onClick = onGrantAccess)
+                        Text(if (settings.isArabic) "لا توجد إشعارات" else "No Notifications", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(12.dp))
+                        LiquidGlassPillButton(if (settings.isArabic) "تفعيل قراءة الإشعارات" else "Enable Notification Access", null, true, hazeState, settings, Color(0xFF007AFF), onClick = onGrantAccess)
                     }
                 }
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.weight(1f)) {
                     items(notifications, key = { it.key }) { item ->
-                        LiquidGlassPanel(hazeState = hazeState, settings = settings, contentPadding = PaddingValues(12.dp), modifier = Modifier.fillMaxWidth()) {
+                        LiquidGlassSurface(hazeState = hazeState, settings = settings, contentPadding = PaddingValues(14.dp), modifier = Modifier.fillMaxWidth()) {
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(item.appName, color = Color(0xFF7DD3FC), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                    Text(item.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (item.text.isNotBlank()) {
-                                        Text(item.text, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                    }
+                                    Text(item.title, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (item.text.isNotBlank()) Text(item.text, color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                                 IconButton(onClick = { onDismiss(item.key) }) { Icon(Icons.Rounded.Close, null, tint = Color.White.copy(alpha = 0.7f), modifier = Modifier.size(18.dp)) }
                             }
@@ -288,50 +296,39 @@ fun SiriEdgeGlowOverlay(
     onClose: () -> Unit
 ) {
     val infinite = rememberInfiniteTransition(label = "siriGlow")
-    val shift by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400, easing = LinearEasing), RepeatMode.Reverse),
-        label = "glowShift"
-    )
-
+    val shift by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(2200, easing = LinearEasing), RepeatMode.Reverse), label = "shift")
     val glowBrush = Brush.sweepGradient(
         listOf(
-            Color(0xFF38BDF8).copy(alpha = 0.85f),
-            Color(0xFF818CF8).copy(alpha = 0.9f),
-            Color(0xFFEC4899).copy(alpha = 0.9f),
-            Color(0xFFF59E0B).copy(alpha = 0.8f * shift + 0.2f),
-            Color(0xFF38BDF8).copy(alpha = 0.85f)
+            Color(0xFF38BDF8), Color(0xFF818CF8), Color(0xFFEC4899),
+            Color(0xFFFF9F0A).copy(alpha = 0.6f + 0.4f * shift), Color(0xFF38BDF8)
         )
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.45f))
-            .border(width = 7.dp, brush = glowBrush, shape = RoundedCornerShape(36.dp))
+            .background(Color.Black.copy(alpha = 0.38f))
+            .border(width = 8.dp, brush = glowBrush, shape = RoundedCornerShape(42.dp))
             .clickable { onClose() }
             .padding(22.dp),
         contentAlignment = Alignment.BottomCenter
     ) {
-        LiquidGlassPanel(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
+        LiquidGlassSurface(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth().clickable(enabled = false) {}) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.AutoAwesome, null, tint = Color(0xFF93C5FD), modifier = Modifier.size(22.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (settings.isArabic) "مساعد iOS 27 الذكي" else "iOS 27 Smart Assistant", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Apple Intelligence • Siri", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                 }
-
                 val commands = if (settings.isArabic) {
                     listOf("تشغيل الكشاف" to "torch", "فتح الحاسبة" to "calc", "فتح الكاميرا" to "camera", "شاشة القفل" to "lock", "الملاحظات" to "notes", "الإعدادات" to "settings")
                 } else {
-                    listOf("Toggle Torch" to "torch", "Calculator" to "calc", "Camera" to "camera", "Lock Screen" to "lock", "Notes" to "notes", "Settings" to "settings")
+                    listOf("Flashlight" to "torch", "Calculator" to "calc", "Camera" to "camera", "Lock Screen" to "lock", "Notes" to "notes", "Settings" to "settings")
                 }
-
                 commands.chunked(2).forEach { pair ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         pair.forEach { (label, cmd) ->
-                            LiquidGlassPillButton(label, null, false, hazeState, settings, Color(0xFF0EA5E9), Modifier.weight(1f)) {
+                            LiquidGlassPillButton(label, null, false, hazeState, settings, Color(0xFF007AFF), Modifier.weight(1f)) {
                                 onClose(); onRunCommand(cmd)
                             }
                         }
