@@ -117,7 +117,7 @@ fun SpotlightOverlay(
 
             if (query.isNotBlank()) {
                 Spacer(Modifier.height(8.dp))
-                LiquidGlassPillButton(if (settings.isArabic) "البحث في الويب عن "$query"" else "Search web for "$query"", Icons.Rounded.Search, true, hazeState, settings, Color(0xFF0EA5E9), Modifier.fillMaxWidth()) {
+                LiquidGlassPillButton(if (settings.isArabic) "البحث في الويب عن $query" else "Search web for $query", Icons.Rounded.Search, true, hazeState, settings, Color(0xFF0EA5E9), Modifier.fillMaxWidth()) {
                     onWebSearch(query); onClose()
                 }
             }
@@ -149,7 +149,7 @@ fun SpotlightOverlay(
 
 private fun evaluateSimpleMath(input: String): String? {
     val clean = input.replace(" ", "")
-    val regex = Regex("^(-?\d+(?:\.\d+)?)([+\-*/])(-?\d+(?:\.\d+)?)$")
+    val regex = Regex("""^(-?\d+(?:\.\d+)?)([+\-*/])(-?\d+(?:\.\d+)?)$""")
     val match = regex.matchEntire(clean) ?: return null
     val a = match.groupValues[1].toDoubleOrNull() ?: return null
     val op = match.groupValues[2]
