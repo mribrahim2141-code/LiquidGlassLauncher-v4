@@ -139,7 +139,7 @@ fun LiquidGlassPanel(
     Box(
         modifier = modifier
             .clip(shape)
-            .hazeChild(
+           .hazeChild(
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = Color.Transparent,
