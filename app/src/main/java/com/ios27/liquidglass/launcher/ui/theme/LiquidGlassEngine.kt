@@ -141,10 +141,9 @@ fun LiquidGlassPanel(
             .clip(shape)
             .hazeChild(
                 state = hazeState,
-                shape = shape,
                 style = HazeStyle(
                     backgroundColor = Color.Transparent,
-                    tint = HazeTint(baseTint),
+                    tints = listOf(HazeTint(baseTint)),
                     blurRadius = settings.blurRadiusDp.dp,
                     noiseFactor = 0.04f
                 )
