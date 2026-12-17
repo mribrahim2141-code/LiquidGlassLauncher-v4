@@ -244,6 +244,7 @@ fun AppLockOverlay(
 
 @Composable
 fun AppLockPinSetupOverlay(
+    hazeState: HazeState,
     settings: LauncherSettings,
     requireCurrentPin: Boolean,
     onVerifyCurrentPin: (String) -> PinVerificationResult,
@@ -285,7 +286,7 @@ fun AppLockPinSetupOverlay(
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)).padding(24.dp), contentAlignment = Alignment.Center) {
-        LiquidGlassSurface(hazeState = null, settings = settings, modifier = Modifier.fillMaxWidth()) {
+        LiquidGlassSurface(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Rounded.Lock, null, tint = Color.White, modifier = Modifier.size(30.dp))
                 Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
@@ -325,7 +326,7 @@ fun AppLockPinSetupOverlay(
                         }
                     }
                 }
-                LiquidGlassPillButton(if (settings.isArabic) "إلغاء" else "Cancel", null, false, null, settings, onClick = onCancel)
+                LiquidGlassPillButton(if (settings.isArabic) "إلغاء" else "Cancel", null, false, hazeState, settings, onClick = onCancel)
             }
         }
     }

@@ -82,8 +82,10 @@ data class LauncherSettings(
     val floatingIslandEverywhere: Boolean = false,
     val appLockPinSalt: String? = null,
     val appLockPinHash: String? = null,
-    val hasAppLockPin: Boolean get() = !appLockPinSalt.isNullOrBlank() && !appLockPinHash.isNullOrBlank(),
     val lockedPackages: Set<String> = emptySet(),
     val hiddenPackages: Set<String> = emptySet(),
     val dockPackages: List<String> = emptyList()
-)
+) {
+    val hasAppLockPin: Boolean
+        get() = !appLockPinSalt.isNullOrBlank() && !appLockPinHash.isNullOrBlank()
+}

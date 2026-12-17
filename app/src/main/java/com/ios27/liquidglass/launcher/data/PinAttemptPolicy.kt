@@ -11,7 +11,7 @@ object PinAttemptPolicy {
 
     fun legacyPinToMigrate(legacyPin: String?, hasLockedApps: Boolean): String? {
         if (!hasLockedApps) return null
-        return legacyPin?.takeIf { it.length == 4 && it.all(Char::isDigit) } ?: "2727"
+        return legacyPin?.takeIf { it.length == 4 && it.all { digit -> digit in '0'..'9' } } ?: "2727"
     }
 
     fun lockoutDurationMs(failedAttempts: Int): Long {

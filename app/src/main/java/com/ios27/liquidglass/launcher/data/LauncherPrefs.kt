@@ -79,13 +79,13 @@ class LauncherPrefs(context: Context) {
             .putInt("app_lock_failed_attempts", 0)
             .putLong("app_lock_locked_until", 0L)
             .apply()
-        pin.fill('\\u0000')
+        pin.fill('\u0000')
     }
 
     fun verifyAppLockPin(pin: CharArray, nowMillis: Long = System.currentTimeMillis()): PinVerificationResult {
         val remaining = getPinLockoutRemainingMs(nowMillis)
         if (remaining > 0L) {
-            pin.fill('\\u0000')
+            pin.fill('\u0000')
             return PinVerificationResult(success = false, lockoutRemainingMs = remaining)
         }
 
@@ -96,7 +96,7 @@ class LauncherPrefs(context: Context) {
             Base64.decode(prefs.getString("app_lock_pin_hash", null), Base64.NO_WRAP)
         }.getOrNull()
         val valid = salt != null && hash != null && PinHasher.verify(pin, salt, hash)
-        pin.fill('\\u0000')
+        pin.fill('\u0000')
 
         if (valid) {
             prefs.edit()

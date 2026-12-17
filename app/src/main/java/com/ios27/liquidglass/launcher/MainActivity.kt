@@ -640,6 +640,7 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
 
             if (showPinSetup) {
                 AppLockPinSetupOverlay(
+                    hazeState = hazeState,
                     settings = settings,
                     requireCurrentPin = changingPin && settings.hasAppLockPin,
                     onVerifyCurrentPin = { prefs.verifyAppLockPin(it.toCharArray()) },
