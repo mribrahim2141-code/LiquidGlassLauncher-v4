@@ -59,6 +59,7 @@ import com.ios27.liquidglass.launcher.data.AppCategory
 import com.ios27.liquidglass.launcher.data.InstalledApp
 import com.ios27.liquidglass.launcher.data.LauncherSettings
 import com.ios27.liquidglass.launcher.data.NotificationItem
+import com.ios27.liquidglass.launcher.data.SimpleMathEvaluator
 import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPillButton
 import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassSurface
 import dev.chrisbanes.haze.HazeState
@@ -225,18 +226,7 @@ fun SpotlightOverlay(
     }
 }
 
-private fun evaluateSimpleMath(input: String): String? {
-    val clean = input.replace(" ", "")
-    val regex = Regex("^(-?\\d+(?:\\.\\d+)?)([+\\-*/])(-?\\d+(?:\\.\\d+)?)$")
-    val match = regex.matchEntire(clean) ?: return null
-    val a = match.groupValues[1].toDoubleOrNull() ?: return null
-    val op = match.groupValues[2]
-    val b = match.groupValues[3].toDoubleOrNull() ?: return null
-    val res = when (op) {
-        "+" -> a + b; "-" -> a - b; "*" -> a * b; "/" -> if (b != 0.0) a / b else return null; else -> return null
-    }
-    return if (res % 1.0 == 0.0) res.toLong().toString() else String.format("%.2f", res)
-}
+private fun evaluateSimpleMath(input: String): String? = SimpleMathEvaluator.evaluate(input)
 
 @Composable
 fun NotificationCenterOverlay(
