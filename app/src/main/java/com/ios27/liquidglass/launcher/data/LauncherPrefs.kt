@@ -119,6 +119,13 @@ class LauncherPrefs(context: Context) {
         return (prefs.getLong("app_lock_locked_until", 0L) - nowMillis).coerceAtLeast(0L)
     }
 
+    fun resetPinAttemptState() {
+        prefs.edit()
+            .putInt("app_lock_failed_attempts", 0)
+            .putLong("app_lock_locked_until", 0L)
+            .apply()
+    }
+
     fun loadNotes(): String = prefs.getString("quick_notes", "") ?: ""
     fun saveNotes(text: String) { prefs.edit().putString("quick_notes", text).apply() }
 }

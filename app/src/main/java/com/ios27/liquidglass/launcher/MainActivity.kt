@@ -581,7 +581,7 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                     settings = settings,
                     initialLockoutRemainingMs = prefs.getPinLockoutRemainingMs(),
                     onVerifyPin = { prefs.verifyAppLockPin(it.toCharArray()) },
-                    onBiometricPrompt = { activity.showBiometricPrompt { val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) } },
+                    onBiometricPrompt = { activity.showBiometricPrompt { prefs.resetPinAttemptState(); val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) } },
                     onUnlocked = { val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) },
                     onCancel = { lockedTargetApp = null }
                 )
