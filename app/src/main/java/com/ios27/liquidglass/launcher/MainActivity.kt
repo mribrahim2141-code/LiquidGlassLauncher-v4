@@ -269,8 +269,15 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
         else activity.launchPackage(app.packageName)
     }
 
-    BackHandler(enabled = activeOverlay != ActiveOverlay.NONE || lockedTargetApp != null || isJiggleMode) {
-        isJiggleMode = false; lockedTargetApp = null; activeOverlay = ActiveOverlay.NONE
+    BackHandler(enabled = activeOverlay != ActiveOverlay.NONE || lockedTargetApp != null || showPinSetup || isJiggleMode) {
+        if (showPinSetup) {
+            showPinSetup = false
+            changingPin = false
+            pinSetupTargetApp = null
+        }
+        isJiggleMode = false
+        lockedTargetApp = null
+        activeOverlay = ActiveOverlay.NONE
     }
 
     val visibleApps = remember(apps, settings.hiddenPackages) {
