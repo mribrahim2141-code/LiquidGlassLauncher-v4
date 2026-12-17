@@ -104,6 +104,7 @@ import com.ios27.liquidglass.launcher.service.NotificationStore
 import com.ios27.liquidglass.launcher.ui.components.IosHomeWidgetsRow
 import com.ios27.liquidglass.launcher.ui.components.IosTopStatusBarWithIsland
 import com.ios27.liquidglass.launcher.ui.overlays.AppLockOverlay
+import com.ios27.liquidglass.launcher.ui.overlays.AppLockPinSetupOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.CalculatorOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.ControlCenterOverlay
 import com.ios27.liquidglass.launcher.ui.overlays.IosAppLibraryPage
@@ -216,6 +217,9 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
     var activeOverlay by remember { mutableStateOf(ActiveOverlay.NONE) }
     var lockedTargetApp by remember { mutableStateOf<InstalledApp?>(null) }
     var contextMenuApp by remember { mutableStateOf<InstalledApp?>(null) }
+    var showPinSetup by remember { mutableStateOf(false) }
+    var changingPin by remember { mutableStateOf(false) }
+    var pinSetupTargetApp by remember { mutableStateOf<InstalledApp?>(null) }
     var isJiggleMode by remember { mutableStateOf(false) }
 
     var batteryPercent by remember { mutableIntStateOf(92) }
@@ -572,7 +576,11 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
             val targetLock = lockedTargetApp
             if (targetLock != null) {
                 AppLockOverlay(
-                    targetLock.label, settings.appLockPin, hazeState, settings,
+                    appName = targetLock.label,
+                    hazeState = hazeState,
+                    settings = settings,
+                    initialLockoutRemainingMs = prefs.getPinLockoutRemainingMs(),
+                    onVerifyPin = { prefs.verifyAppLockPin(it.toCharArray()) },
                     onBiometricPrompt = { activity.showBiometricPrompt { val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) } },
                     onUnlocked = { val p = targetLock.packageName; lockedTargetApp = null; activity.launchPackage(p) },
                     onCancel = { lockedTargetApp = null }
@@ -593,9 +601,33 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                                 updateSettings(settings.copy(dockPackages = updated)); contextMenuApp = null
                             }) { Text(if (isPinned) "إزالة من الشريط السفلي (Dock)" else "تثبيت في الشريط السفلي (Dock)") }
                             TextButton(onClick = {
-                                val updated = if (isLocked) settings.lockedPackages - menuApp.packageName else settings.lockedPackages + menuApp.packageName
-                                updateSettings(settings.copy(lockedPackages = updated)); contextMenuApp = null
-                            }) { Text(if (isLocked) "إلغاء قفل التطبيق" else "قفل التطبيق بالبصمة والرمز") }
+                                if (isLocked) {
+                                    updateSettings(settings.copy(lockedPackages = settings.lockedPackages - menuApp.packageName))
+                                } else if (settings.hasAppLockPin) {
+                                    updateSettings(settings.copy(lockedPackages = settings.lockedPackages + menuApp.packageName))
+                                } else {
+                                    pinSetupTargetApp = menuApp
+                                    changingPin = false
+                                    showPinSetup = true
+                                }
+                                contextMenuApp = null
+                            }) {
+                                Text(
+                                    when {
+                                        isLocked -> "إلغاء قفل التطبيق"
+                                        settings.hasAppLockPin -> "قفل التطبيق بالرمز الشخصي"
+                                        else -> "إعداد رمز شخصي ثم قفل التطبيق"
+                                    }
+                                )
+                            }
+                            if (settings.hasAppLockPin) {
+                                TextButton(onClick = {
+                                    pinSetupTargetApp = null
+                                    changingPin = true
+                                    showPinSetup = true
+                                    contextMenuApp = null
+                                }) { Text("تغيير رمز القفل") }
+                            }
                             TextButton(onClick = {
                                 activity.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", menuApp.packageName, null)))
                                 contextMenuApp = null
@@ -603,6 +635,29 @@ private fun LauncherRoot(activity: MainActivity, prefs: LauncherPrefs) {
                         }
                     },
                     confirmButton = { TextButton(onClick = { contextMenuApp = null }) { Text(if (settings.isArabic) "إغلاق" else "Close") } }
+                )
+            }
+
+            if (showPinSetup) {
+                AppLockPinSetupOverlay(
+                    settings = settings,
+                    requireCurrentPin = changingPin && settings.hasAppLockPin,
+                    onVerifyCurrentPin = { prefs.verifyAppLockPin(it.toCharArray()) },
+                    onSavePin = { newPin ->
+                        prefs.setAppLockPin(newPin.toCharArray())
+                        settings = prefs.loadSettings()
+                        pinSetupTargetApp?.let { target ->
+                            updateSettings(settings.copy(lockedPackages = settings.lockedPackages + target.packageName))
+                        }
+                        showPinSetup = false
+                        changingPin = false
+                        pinSetupTargetApp = null
+                    },
+                    onCancel = {
+                        showPinSetup = false
+                        changingPin = false
+                        pinSetupTargetApp = null
+                    }
                 )
             }
         }

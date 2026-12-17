@@ -80,7 +80,9 @@ data class LauncherSettings(
     val wallpaperIndex: Int = 0,
     val focusMode: FocusMode = FocusMode.NONE,
     val floatingIslandEverywhere: Boolean = false,
-    val appLockPin: String = "2727",
+    val appLockPinSalt: String? = null,
+    val appLockPinHash: String? = null,
+    val hasAppLockPin: Boolean get() = !appLockPinSalt.isNullOrBlank() && !appLockPinHash.isNullOrBlank(),
     val lockedPackages: Set<String> = emptySet(),
     val hiddenPackages: Set<String> = emptySet(),
     val dockPackages: List<String> = emptyList()

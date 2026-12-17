@@ -33,6 +33,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,8 @@ import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassPillButton
 import com.ios27.liquidglass.launcher.ui.theme.LiquidGlassSurface
 import com.ios27.liquidglass.launcher.ui.theme.LiquidWallpapers
 import dev.chrisbanes.haze.HazeState
+import com.ios27.liquidglass.launcher.data.PinVerificationResult
+import kotlinx.coroutines.delay
 
 @Composable
 fun CalculatorOverlay(hazeState: HazeState, settings: LauncherSettings, onClose: () -> Unit) {
@@ -156,9 +159,26 @@ fun TimerOverlay(secondsLeft: Int, hazeState: HazeState, settings: LauncherSetti
 }
 
 @Composable
-fun AppLockOverlay(appName: String, expectedPin: String, hazeState: HazeState, settings: LauncherSettings, onBiometricPrompt: () -> Unit, onUnlocked: () -> Unit, onCancel: () -> Unit) {
+fun AppLockOverlay(
+    appName: String,
+    hazeState: HazeState,
+    settings: LauncherSettings,
+    initialLockoutRemainingMs: Long,
+    onVerifyPin: (String) -> PinVerificationResult,
+    onBiometricPrompt: () -> Unit,
+    onUnlocked: () -> Unit,
+    onCancel: () -> Unit
+) {
     var entered by remember { mutableStateOf("") }
     var wrong by remember { mutableStateOf(false) }
+    var lockoutRemainingMs by remember { mutableStateOf(initialLockoutRemainingMs) }
+
+    LaunchedEffect(lockoutRemainingMs) {
+        if (lockoutRemainingMs > 0L) {
+            delay(1_000L)
+            lockoutRemainingMs = (lockoutRemainingMs - 1_000L).coerceAtLeast(0L)
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)).padding(24.dp), contentAlignment = Alignment.Center) {
         LiquidGlassSurface(hazeState = hazeState, settings = settings, modifier = Modifier.fillMaxWidth()) {
@@ -170,26 +190,41 @@ fun AppLockOverlay(appName: String, expectedPin: String, hazeState: HazeState, s
                         Box(modifier = Modifier.size(13.dp).clip(CircleShape).background(when { wrong -> Color(0xFFFF3B30); i < entered.length -> Color.White; else -> Color.White.copy(alpha = 0.28f) }))
                     }
                 }
+                if (lockoutRemainingMs > 0L) {
+                    Text(
+                        if (settings.isArabic) "محاولات كثيرة. انتظر ${(lockoutRemainingMs + 999L) / 1_000L} ثانية" else "Too many attempts. Wait ${(lockoutRemainingMs + 999L) / 1_000L}s",
+                        color = Color(0xFFFF9F0A), fontSize = 13.sp
+                    )
+                } else if (wrong) {
+                    Text(if (settings.isArabic) "الرمز غير صحيح" else "Incorrect PIN", color = Color(0xFFFF6961), fontSize = 13.sp)
+                }
                 val keys = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("BIO", "0", "DEL"))
                 keys.forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         row.forEach { k ->
                             Box(
-                                modifier = Modifier.size(66.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)).clickable {
-                                    wrong = false
-                                    when (k) {
-                                        "BIO" -> onBiometricPrompt()
-                                        "DEL" -> if (entered.isNotEmpty()) entered = entered.dropLast(1)
-                                        else -> {
-                                            if (entered.length < 4) {
-                                                entered += k
-                                                if (entered.length == 4) {
-                                                    if (entered == expectedPin) onUnlocked() else { wrong = true; entered = "" }
+                                modifier = Modifier.size(66.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+                                    .clickable(enabled = k == "BIO" || lockoutRemainingMs <= 0L) {
+                                        when (k) {
+                                            "BIO" -> onBiometricPrompt()
+                                            "DEL" -> { wrong = false; if (entered.isNotEmpty()) entered = entered.dropLast(1) }
+                                            else -> {
+                                                wrong = false
+                                                if (entered.length < 4) {
+                                                    entered += k
+                                                    if (entered.length == 4) {
+                                                        val result = onVerifyPin(entered)
+                                                        entered = ""
+                                                        if (result.success) onUnlocked()
+                                                        else {
+                                                            wrong = true
+                                                            lockoutRemainingMs = result.lockoutRemainingMs
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                },
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
                                 when (k) {
@@ -202,6 +237,95 @@ fun AppLockOverlay(appName: String, expectedPin: String, hazeState: HazeState, s
                     }
                 }
                 LiquidGlassPillButton(if (settings.isArabic) "إلغاء" else "Cancel", null, false, hazeState, settings, onClick = onCancel)
+            }
+        }
+    }
+}
+
+@Composable
+fun AppLockPinSetupOverlay(
+    settings: LauncherSettings,
+    requireCurrentPin: Boolean,
+    onVerifyCurrentPin: (String) -> PinVerificationResult,
+    onSavePin: (String) -> Unit,
+    onCancel: () -> Unit
+) {
+    var stage by remember { mutableStateOf(if (requireCurrentPin) 0 else 1) }
+    var entered by remember { mutableStateOf("") }
+    var firstPin by remember { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    var lockoutRemainingMs by remember { mutableStateOf(0L) }
+
+    LaunchedEffect(lockoutRemainingMs) {
+        if (lockoutRemainingMs > 0L) {
+            delay(1_000L)
+            lockoutRemainingMs = (lockoutRemainingMs - 1_000L).coerceAtLeast(0L)
+        }
+    }
+
+    val title = when (stage) {
+        0 -> if (settings.isArabic) "أدخل الرمز الحالي" else "Enter current PIN"
+        1 -> if (settings.isArabic) "أنشئ رمزاً شخصياً من 4 أرقام" else "Create a 4-digit PIN"
+        else -> if (settings.isArabic) "أكد الرمز الشخصي" else "Confirm your PIN"
+    }
+
+    fun submitPin(value: String) {
+        when (stage) {
+            0 -> {
+                val result = onVerifyCurrentPin(value)
+                if (result.success) { stage = 1; error = false }
+                else { error = true; lockoutRemainingMs = result.lockoutRemainingMs }
+            }
+            1 -> { firstPin = value; stage = 2; error = false }
+            else -> {
+                if (value == firstPin) onSavePin(value)
+                else { stage = 1; firstPin = ""; error = true }
+            }
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.78f)).padding(24.dp), contentAlignment = Alignment.Center) {
+        LiquidGlassSurface(hazeState = null, settings = settings, modifier = Modifier.fillMaxWidth()) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Rounded.Lock, null, tint = Color.White, modifier = Modifier.size(30.dp))
+                Text(title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    repeat(4) { i ->
+                        Box(modifier = Modifier.size(13.dp).clip(CircleShape).background(when { error -> Color(0xFFFF3B30); i < entered.length -> Color.White; else -> Color.White.copy(alpha = 0.28f) }))
+                    }
+                }
+                if (lockoutRemainingMs > 0L) {
+                    Text(if (settings.isArabic) "انتظر ${(lockoutRemainingMs + 999L) / 1_000L} ثانية" else "Wait ${(lockoutRemainingMs + 999L) / 1_000L}s", color = Color(0xFFFF9F0A), fontSize = 13.sp)
+                } else if (error) {
+                    Text(if (stage == 2) (if (settings.isArabic) "الرمزان غير متطابقين" else "PINs do not match") else (if (settings.isArabic) "الرمز غير صحيح" else "Incorrect PIN"), color = Color(0xFFFF6961), fontSize = 13.sp)
+                }
+                val keys = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("DEL", "0", "OK"))
+                keys.forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                        row.forEach { key ->
+                            Box(
+                                modifier = Modifier.size(66.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f))
+                                    .clickable(enabled = lockoutRemainingMs <= 0L) {
+                                        when (key) {
+                                            "DEL" -> { entered = entered.dropLast(1); error = false }
+                                            "OK" -> if (entered.length == 4) { val value = entered; entered = ""; submitPin(value) }
+                                            else -> if (entered.length < 4) {
+                                                entered += key
+                                                if (entered.length == 4) { val value = entered; entered = ""; submitPin(value) }
+                                            }
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    when (key) { "DEL" -> "⌫"; "OK" -> "✓"; else -> key },
+                                    color = Color.White, fontSize = 23.sp, fontWeight = FontWeight.Light
+                                )
+                            }
+                        }
+                    }
+                }
+                LiquidGlassPillButton(if (settings.isArabic) "إلغاء" else "Cancel", null, false, null, settings, onClick = onCancel)
             }
         }
     }
